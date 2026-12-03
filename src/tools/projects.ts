@@ -3,7 +3,7 @@ import * as z from 'zod/v4';
 import { enc } from '../client.js';
 import { errorResult, okJson, run } from '../errors.js';
 import type { ToolContext } from './context.js';
-import { apiOutput, endpoint, nullable, objectOutput, oneOfOutputs, shape } from './outputs.js';
+import { apiOutput, endpoint, nullable, objectOutput, oneOfOutputs, ref, shape } from './outputs.js';
 import { pagination, projectParam } from './params.js';
 
 export function registerProjectTools(server: McpServer, ctx: ToolContext): void {
@@ -126,6 +126,95 @@ export function registerProjectTools(server: McpServer, ctx: ToolContext): void 
           newlyPastExpiry: impact.newlyPastExpiry,
           noLongerPastExpiry: impact.noLongerPastExpiry,
         });
+      }),
+  );
+
+  const policyOutput = apiOutput('GET /api/v1/orgs/{org}/projects/{project}/flag-policy');
+
+  server.registerTool(
+    'get_flag_policy',
+    {
+      title: 'Get a project\'s flag policy',
+      description:
+        'Read the flag policy of a project: the key convention (separator, prefixes, pattern) and the metadata ' +
+        '(description, owner, expiry, tags) that every new flag must meet. A project with no policy returns the ' +
+        'all-off shape (separator Any, no prefixes, every require* false). Read this before create_flag or ' +
+        'set_flag_policy.',
+      inputSchema: z.object({ project: projectParam }),
+      outputSchema: policyOutput,
+      annotations: { readOnlyHint: true },
+    },
+    async ({ project }) =>
+      run(async () => okJson(await ctx.api.request('GET', `${projects}/${enc(project)}/flag-policy`))),
+  );
+
+  server.registerTool(
+    'set_flag_policy',
+    {
+      title: 'Change or clear a project\'s flag policy',
+      description:
+        'Change a project\'s flag policy. Changes only the fields you pass and keeps the rest of the saved policy; ' +
+        'pass null (pattern, patternExample, patternHelp, allowedTags) or [] (prefixes) to unset a field, and ' +
+        'clear: true (with no other fields) to remove the whole policy. Passing nothing is an error. Read the ' +
+        'current policy with get_flag_policy; the result carries previous and policy (what the server saved). Needs an ' +
+        'Admin or Owner token. Tightening needs the plan: Pro for the key convention, Business for required ' +
+        'details and allowed tags. Flags the policy refuses fail with flag_policy_violation.',
+      inputSchema: z.object({
+        project: projectParam,
+        clear: z.boolean().optional()
+          .describe('true removes the whole policy; cannot be combined with other policy fields'),
+        separator: z.enum(['Any', 'Hyphen', 'Underscore']).optional()
+          .describe('Word separator the flag key must use; Any allows both'),
+        prefixes: z.array(z.string()).optional()
+          .describe('Allowed key prefixes, e.g. ["web-", "api-"]; [] removes the prefix rule'),
+        pattern: z.string().nullable().optional()
+          .describe('Regular expression the whole key must match; null removes it'),
+        patternExample: z.string().nullable().optional()
+          .describe('An example key that matches the pattern, shown in error messages; null removes it'),
+        patternHelp: z.string().nullable().optional()
+          .describe('Plain-language explanation of the pattern, shown in error messages; null removes it'),
+        requireDescription: z.boolean().optional().describe('Require a description on every flag'),
+        requireOwner: z.boolean().optional().describe('Require an owner on every flag'),
+        requireExpiry: z.boolean().optional().describe('Require an expiry date (or permanent) on every flag'),
+        requireTags: z.boolean().optional().describe('Require at least one tag on every flag'),
+        allowedTags: z.array(z.string()).nullable().optional()
+          .describe('Closed list of tags a flag may use; null or [] removes the list, so any tag is allowed'),
+      }),
+      outputSchema: objectOutput(
+        {
+          project: { type: 'string' },
+          applied: { type: 'boolean' },
+          previous: { ...ref('PublicFlagPolicy'), description: 'The policy read before the change' },
+          policy: { ...ref('PublicFlagPolicy'), description: 'The policy as saved, read back after the write' },
+        },
+        ['project', 'applied', 'previous', 'policy'],
+      ),
+      annotations: { destructiveHint: true, idempotentHint: true },
+    },
+    async ({ project, clear, ...fields }) =>
+      run(async () => {
+        const given = Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined));
+        if (clear && Object.keys(given).length > 0) {
+          return errorResult(new Error('clear: true cannot be combined with policy fields: pass one or the other'));
+        }
+        if (!clear && Object.keys(given).length === 0) {
+          return errorResult(new Error('Pass the policy fields to change, or clear: true to remove the whole policy'));
+        }
+        const path = `${projects}/${enc(project)}/flag-policy`;
+        const previous = await ctx.api.request<Record<string, unknown>>('GET', path);
+        const off = {
+          separator: 'Any', prefixes: [], pattern: null, patternExample: null, patternHelp: null,
+          requireDescription: false, requireOwner: false, requireExpiry: false, requireTags: false, allowedTags: null,
+        };
+        // Only known members are sent (unknown ones are a 400); the PUT replaces the whole policy.
+        const policy = clear
+          ? off
+          : Object.fromEntries(Object.keys(off).map((k) => [k, k in given ? given[k] : previous[k]]));
+        await ctx.api.request('PUT', path, { body: policy });
+        // The server normalises on save (sorts and dedupes prefixes, turns [] allowedTags into null),
+        // so report what it stored rather than what was sent.
+        const saved = await ctx.api.request('GET', path);
+        return okJson({ project, applied: true, previous, policy: saved });
       }),
   );
 }

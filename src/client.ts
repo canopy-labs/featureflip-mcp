@@ -8,6 +8,8 @@ export interface ErrorEnvelope {
   retry_after?: number;
   did_you_mean?: string[];
   next_actions?: { method: string; path: string }[];
+  /** On a 422 flag_policy_violation: every rule the flag broke. */
+  policy_violations?: { rule: string; field: string; message: string }[];
   /** On a 423 change_frozen: the window that blocked the write. */
   change_freeze?: { id: string; name: string; environment_key: string; ends_at: string | null; can_override: boolean };
 }

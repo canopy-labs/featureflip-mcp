@@ -11,6 +11,23 @@ describe('okJson', () => {
 });
 
 describe('errorResult', () => {
+  it('flag_policy_violation lists every violation with rule, field and message', () => {
+    const t = errorResult(
+      new ApiError(422, {
+        error: 'flag_policy_violation',
+        message: 'The project flag policy refuses this flag.',
+        policy_violations: [
+          { rule: 'key_prefix', field: 'key', message: 'Key must start with one of: api-, web-' },
+          { rule: 'owner_required', field: 'ownerEmail', message: 'An owner is required' },
+        ],
+      } as never),
+    ).content[0].text;
+    expect(t).toContain('key_prefix');
+    expect(t).toContain('Key must start with one of: api-, web-');
+    expect(t).toContain('ownerEmail');
+    expect(t).toContain('An owner is required');
+  });
+
   const frozen = (cf: Record<string, unknown>) =>
     errorResult(new ApiError(423, { error: 'change_frozen', message: 'Frozen', change_freeze: cf } as never)).content[0].text;
 

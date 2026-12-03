@@ -33,7 +33,7 @@ describe('full tool surface', () => {
       [
         'list_projects', 'list_environments', 'list_sdk_keys', 'list_segments', 'get_segment',
         'list_flags', 'get_flag', 'flag_status', 'flag_evaluations', 'compare_environments', 'get_targeting', 'find_stale_flags', 'list_removal_candidates',
-        'list_webhooks', 'list_webhook_deliveries', 'list_flag_triggers', 'list_rollout_ramps', 'list_change_freezes', 'list_flag_versions',
+        'list_webhooks', 'list_webhook_deliveries', 'list_flag_triggers', 'list_rollout_ramps', 'list_change_freezes', 'list_flag_versions', 'get_flag_policy',
       ].sort(),
     );
     const destructive = tools.filter((t) => t.annotations?.destructiveHint).map((t) => t.name).sort();
@@ -51,6 +51,8 @@ describe('full tool surface', () => {
         'manage_webhook',
         // Renaming a project changes nothing served, but the tool is one write surface with create.
         'manage_project',
+        // Rewrites the policy that decides which flags may be created, and clear: true removes it.
+        'set_flag_policy',
         'manage_environment',
         // Revoking a key cuts off every app still using it.
         'manage_sdk_key',

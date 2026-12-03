@@ -111,3 +111,45 @@ describe('wrap_feature clientSideVisible', () => {
     expect(body.clientSideVisible, language).toBeUndefined();
   });
 });
+
+describe('wrap_feature under a flag policy', () => {
+  it('passes ownerEmail, expiresAtUtc and isPermanent through to the create call', async () => {
+    const { api, calls } = mockApi([
+      { method: 'POST', path: /\/flags$/, status: 201, json: { key: 'f', name: 'f', type: 'Boolean' } },
+    ]);
+    const client = await connectClient({ api, org: ORG });
+    const r = await client.callTool({
+      name: 'wrap_feature',
+      arguments: { project: 'web', key: 'f', language: 'node', ownerEmail: 'a@b.co', expiresAtUtc: '2027-01-31' },
+    });
+    expect(r.isError).toBeFalsy();
+    expect(calls[0].body).toMatchObject({ ownerEmail: 'a@b.co', expiresAtUtc: '2027-01-31' });
+    const { api: api2, calls: calls2 } = mockApi([
+      { method: 'POST', path: /\/flags$/, status: 201, json: { key: 'f', name: 'f', type: 'Boolean' } },
+    ]);
+    const client2 = await connectClient({ api: api2, org: ORG });
+    await client2.callTool({ name: 'wrap_feature', arguments: { project: 'web', key: 'f', language: 'node', isPermanent: true } });
+    expect(calls2[0].body).toMatchObject({ isPermanent: true });
+  });
+
+  it('a 422 flag_policy_violation renders each violation', async () => {
+    const { api } = mockApi([
+      {
+        method: 'POST', path: /\/flags$/, status: 422,
+        json: {
+          error: 'flag_policy_violation', message: 'Refused by policy',
+          policy_violations: [
+            { rule: 'key_prefix', field: 'key', message: 'Key must start with api- or web-' },
+            { rule: 'owner_required', field: 'ownerEmail', message: 'An owner is required' },
+          ],
+        },
+      },
+    ]);
+    const client = await connectClient({ api, org: ORG });
+    const r = await client.callTool({ name: 'wrap_feature', arguments: { project: 'web', key: 'x', language: 'node' } });
+    expect(r.isError).toBe(true);
+    const t = (r.content as { text: string }[])[0].text;
+    expect(t).toContain('Key must start with api- or web-');
+    expect(t).toContain('An owner is required');
+  });
+});

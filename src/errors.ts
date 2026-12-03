@@ -57,6 +57,10 @@ export function errorResult(err: unknown, options: ErrorOptions = {}): ToolResul
             : ' Your token cannot override it: ask an Owner or Admin to make the change or end the freeze.'),
       );
     }
+    if (e.error === 'flag_policy_violation' && e.policy_violations?.length) {
+      lines.push('Policy violations (fix these fields, then retry):');
+      for (const v of e.policy_violations) lines.push(`- ${v.rule} (${v.field}): ${v.message}`);
+    }
     if (e.docs_url) lines.push(`Docs: ${e.docs_url}`);
     return { content: [{ type: 'text', text: lines.join('\n') }], isError: true };
   }

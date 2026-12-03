@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import { enc } from '../client.js';
-import { okJson, run } from '../errors.js';
+import { errorResult, okJson, run } from '../errors.js';
 import type { ToolContext } from './context.js';
 import { apiOutput, apiOutputWith, nullable, objectOutput } from './outputs.js';
 import { etagOutput, ifMatchParam, withEtag, writtenEtagOutput } from './etag.js';
@@ -62,7 +62,8 @@ export function registerFlagTools(server: McpServer, ctx: ToolContext): void {
       title: 'Create feature flag',
       description:
         'Create a feature flag. type is one of Boolean|String|Number|Json. Boolean flags get true/false variations automatically; ' +
-        'for other types pass initialVariations. The flag is created in every environment of the project (disabled).',
+        'for other types pass initialVariations. The flag is created in every environment of the project (disabled).' +
+        ' A project may have a flag policy (see get_flag_policy). If creation fails with flag_policy_violation, read policy_violations, fix the key/fields and retry.',
       inputSchema: z.object({
         project: projectParam,
         key: z.string().describe('Unique flag key, e.g. checkout-v2'),
@@ -174,7 +175,7 @@ export function registerFlagTools(server: McpServer, ctx: ToolContext): void {
         'picking it in the dashboard, or a full ISO-8601 timestamp, which is stored exactly. Refused with ' +
         'EXPIRY_IN_PAST for a time that has already passed (today\'s date is allowed), and with ' +
         'PERMANENT_FLAG_HAS_EXPIRY on a permanent flag (make it temporary first with set_flag_permanent). ' +
-        'Clearing is always allowed.',
+        'Clearing is allowed unless the project\'s flag policy requires an expiry (refused with flag_policy_violation).',
       inputSchema: z.object({
         project: projectParam,
         flag: flagParam,
@@ -204,13 +205,22 @@ export function registerFlagTools(server: McpServer, ctx: ToolContext): void {
         'Mark a flag permanent (a kill switch, ops toggle or entitlement gate that is meant to stay), or pass ' +
         'permanent: false to make it temporary again. Permanent flags are never listed as removal candidates or ' +
         'by find_stale_flags; evaluation never changes. Marking is refused with PERMANENT_FLAG_HAS_EXPIRY while ' +
-        'the flag has an expiry date (clear it first with set_flag_expiry and expiresAtUtc: null), and on an ' +
-        'archived flag. ' +
-        'Making a flag temporary is always allowed.',
+        'the flag has an expiry date, unless you pass clearExpiry: true, which removes the date in the same write ' +
+        '(the only way when the project\'s flag policy requires an expiry and there is no default flag lifetime, ' +
+        'since clearing the date alone breaks the policy). Refused on an archived flag. ' +
+        'Making a flag temporary is allowed unless the project\'s flag policy requires an expiry and the flag has no date ' +
+        'and the project has no default flag lifetime (refused with flag_policy_violation).',
       inputSchema: z.object({
         project: projectParam,
         flag: flagParam,
         permanent: z.boolean().describe('true to mark the flag permanent, false to make it temporary'),
+        clearExpiry: z
+          .boolean()
+          .optional()
+          .describe(
+            'With permanent: true, remove the flag\'s expiry date in the same write instead of being refused. ' +
+              'The date is lost, so only pass it when that is intended',
+          ),
       }),
       outputSchema: objectOutput(
         { project: { type: 'string' }, flag: { type: 'string' }, permanent: { type: 'boolean' } },
@@ -218,11 +228,14 @@ export function registerFlagTools(server: McpServer, ctx: ToolContext): void {
       ),
       annotations: { destructiveHint: false, idempotentHint: true },
     },
-    async ({ project, flag, permanent }) =>
+    async ({ project, flag, permanent, clearExpiry }) =>
       run(async () => {
+        if (clearExpiry && !permanent)
+          return errorResult(new Error('clearExpiry only applies with permanent: true; to remove a date use set_flag_expiry'));
         // PUT and DELETE .../permanent both return 204 No Content — nothing to pass through.
         const path = `${base(project)}/${enc(flag)}/permanent`;
-        await ctx.api.request(permanent ? 'PUT' : 'DELETE', path);
+        if (permanent) await ctx.api.request('PUT', path, clearExpiry ? { query: { clearExpiry: true } } : {});
+        else await ctx.api.request('DELETE', path);
         return okJson({ project, flag, permanent });
       }),
   );
@@ -236,7 +249,7 @@ export function registerFlagTools(server: McpServer, ctx: ToolContext): void {
         'active member of the organization, or "me" for the token\'s own user (needs a personal access token). ' +
         'The owner gets the flag\'s cleanup notices; evaluation never changes. Refused with OWNER_NOT_MEMBER for an ' +
         'email that is not an active member, and with PLAN_FEATURE_UNAVAILABLE below the Pro plan. ' +
-        'Clearing is always allowed.',
+        'Clearing is allowed unless the project\'s flag policy requires an owner (refused with flag_policy_violation).',
       inputSchema: z.object({
         project: projectParam,
         flag: flagParam,

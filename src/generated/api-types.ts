@@ -1569,7 +1569,8 @@ export interface paths {
          *     Type (a bare string) — an invalid value surfaces as
          *     the handler's own validation failure. Re-fetches via GetFeatureFlagQuery so
          *     the response reflects exactly what was persisted (e.g. server-assigned variation ids). A flag
-         *     past the plan's per-project cap on active flags is a 403 `plan_limit_reached`.
+         *     past the plan's per-project cap on active flags is a 403 `plan_limit_reached`. A flag that breaks
+         *     the project's flag policy (key convention, required metadata) is a 422 `flag_policy_violation`.
          */
         post: {
             parameters: {
@@ -1649,6 +1650,18 @@ export interface paths {
                 };
                 /** @description The request body has no Content-Type, or one that isn't JSON (error code unsupported_media_type). Send it as application/json. */
                 415: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description The project's flag policy refuses this change (error code flag_policy_violation). policy_violations lists each broken rule with its rule code, the request field to fix and a message saying how; fix those fields and retry. */
+                422: {
                     headers: {
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
                         "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
@@ -2097,7 +2110,7 @@ export interface paths {
                         "application/json": components["schemas"]["PublicApiErrorEnvelope"];
                     };
                 };
-                /** @description A change reason is required: this change affects an environment that requires one (error code change_reason_required). Retry with the X-Intent-Reason header. */
+                /** @description A change reason is required: this change affects an environment that requires one (error code change_reason_required). Retry with the X-Intent-Reason header. Or: The project's flag policy refuses this change (error code flag_policy_violation). policy_violations lists each broken rule with its rule code, the request field to fix and a message saying how; fix those fields and retry. */
                 422: {
                     headers: {
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
@@ -2436,6 +2449,18 @@ export interface paths {
                         "application/json": components["schemas"]["PublicApiErrorEnvelope"];
                     };
                 };
+                /** @description The project's flag policy refuses this change (error code flag_policy_violation). policy_violations lists each broken rule with its rule code, the request field to fix and a message saying how; fix those fields and retry. */
+                422: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
                 /** @description Rate limit exceeded. Retry after the interval indicated by the Retry-After header. */
                 429: {
                     headers: {
@@ -2651,6 +2676,18 @@ export interface paths {
                         "application/json": components["schemas"]["PublicApiErrorEnvelope"];
                     };
                 };
+                /** @description The project's flag policy refuses this change (error code flag_policy_violation). policy_violations lists each broken rule with its rule code, the request field to fix and a message saying how; fix those fields and retry. */
+                422: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
                 /** @description Rate limit exceeded. Retry after the interval indicated by the Retry-After header. */
                 429: {
                     headers: {
@@ -2683,12 +2720,17 @@ export interface paths {
         /**
          * Marks the flag permanent: a kill switch, ops toggle or entitlement gate that is meant to stay.
          * @description A permanent flag is never offered as a removal candidate and never reported past expiry.
-         *     Requires at least Member. The flag can't have an expiry date (400 `PERMANENT_FLAG_HAS_EXPIRY`;
-         *     remove the date first).
+         *     Requires at least Member. A flag with an expiry date is refused (400 `PERMANENT_FLAG_HAS_EXPIRY`)
+         *     unless `clearExpiry=true`, which removes the date in the same write. That is the only way to make a
+         *     dated flag permanent when the project's flag policy requires an expiry and there is no default
+         *     flag lifetime, because clearing the date on its own breaks the policy.
          */
         put: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Remove the flag's expiry date in the same write instead of refusing a dated flag. */
+                    clearExpiry?: boolean;
+                };
                 header?: never;
                 path: {
                     org: string;
@@ -2839,6 +2881,18 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description The project's flag policy refuses this change (error code flag_policy_violation). policy_violations lists each broken rule with its rule code, the request field to fix and a message saying how; fix those fields and retry. */
+                422: {
                     headers: {
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
                         "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
@@ -6168,7 +6222,10 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Optional. An ETag of this resource. The response is 200 only if it is still the current one; otherwise 412 `precondition_failed`. `*` or no header always reads. */
+                    "If-Match"?: string;
+                };
                 path: {
                     org: string;
                     project: string;
@@ -6183,6 +6240,8 @@ export interface paths {
                 /** @description OK */
                 200: {
                     headers: {
+                        /** @description Strong ETag of the resource's whole body as sent to this caller: it changes whenever anything in the body does. Send it back as If-Match on a PUT. */
+                        ETag?: string;
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
                         "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
                         "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
@@ -6206,6 +6265,18 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description The resource's current ETag is not the If-Match one. */
+                412: {
                     headers: {
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
                         "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
@@ -6240,6 +6311,8 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: {
+                    /** @description Optional. The ETag from a GET of this resource. The write applies only if the resource still has that ETag, meaning nothing in its body has changed since; otherwise 412 `precondition_failed`. `*` or no header applies the write unconditionally. */
+                    "If-Match"?: string;
                     /** @description Why you are making this change, recorded in the audit log. Percent-encoded UTF-8 (encode it the way encodeURIComponent does); at most 2048 characters after decoding. Required when the target environment — or, for project-wide changes, any environment in the project — requires a change reason; without one the request is refused with 422 change_reason_required. */
                     "X-Intent-Reason"?: string;
                 };
@@ -6261,6 +6334,8 @@ export interface paths {
                 /** @description OK */
                 200: {
                     headers: {
+                        /** @description Strong ETag of the resource's whole body as sent to this caller: it changes whenever anything in the body does. Send it back as If-Match on a PUT. */
+                        ETag?: string;
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
                         "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
                         "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
@@ -6270,7 +6345,7 @@ export interface paths {
                         "application/json": components["schemas"]["PublicFlagTriggerResponse"];
                     };
                 };
-                /** @description The request is malformed, or it carries an If-Match header, which this endpoint can't evaluate. Send no If-Match, or `*`. */
+                /** @description Bad Request */
                 400: {
                     headers: {
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
@@ -6308,6 +6383,18 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description The resource changed since the If-Match ETag. */
+                412: {
                     headers: {
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
                         "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
@@ -7440,6 +7527,199 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": components["schemas"]["PublicSetDefaultFlagLifetimeRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The request is malformed, or it carries an If-Match header, which this endpoint can't evaluate. Send no If-Match, or `*`. */
+                400: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Authentication is required, or the supplied API token is invalid or expired. */
+                401: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description The request body has no Content-Type, or one that isn't JSON (error code unsupported_media_type). Send it as application/json. */
+                415: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Rate limit exceeded. Retry after the interval indicated by the Retry-After header. */
+                429: {
+                    headers: {
+                        /** @description Number of seconds to wait before retrying the request. */
+                        "Retry-After"?: number;
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org}/projects/{project}/flag-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gets the project's flag policy: the key convention and required metadata its flags must meet.
+         * @description A project
+         *     with none returns the all-off shape (separator `Any`, no prefixes, every require flag false);
+         *     the project read's `flagPolicy` is null in that case.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    org: string;
+                    project: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicFlagPolicy"];
+                    };
+                };
+                /** @description Authentication is required, or the supplied API token is invalid or expired. */
+                401: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Rate limit exceeded. Retry after the interval indicated by the Retry-After header. */
+                429: {
+                    headers: {
+                        /** @description Number of seconds to wait before retrying the request. */
+                        "Retry-After"?: number;
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        /**
+         * Replaces the project's flag policy.
+         * @description Requires at least Admin. `{}`, or a body with every rule off,
+         *     clears it; an unknown property is a 400, never a clear. Key conventions (separator, prefixes, pattern) need the Pro plan and required metadata the
+         *     Business plan; loosening or clearing never does. Creating a flag that breaks the policy is a 422
+         *     `flag_policy_violation` carrying `policy_violations`.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    org: string;
+                    project: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PublicSetFlagPolicyRequest"];
                 };
             };
             responses: {
@@ -11154,6 +11434,8 @@ export interface components {
             allowed?: boolean;
             reason?: string | null;
         };
+        /** @enum {string} */
+        KeySeparator: "Any" | "Hyphen" | "Underscore";
         /**
          * @description The authenticated caller's identity, returned by `GET /api/v1/me`. The public API
          *     authenticates two kinds of principal, so this is a `type`-discriminated shape.
@@ -11243,6 +11525,7 @@ export interface components {
             updatedAt?: string | null;
             /** Format: int32 */
             defaultFlagLifetimeDays?: number | null;
+            flagPolicy?: components["schemas"]["PublicFlagPolicy"];
             /** @description Capability hints: which operations the authenticated caller may perform on this resource, each with allowed + optional reason. Computed from the caller's role and the resource's state. Injected at runtime; safe to ignore. Present only on top-level resource responses — nested occurrences (e.g. a rule inside a targeting-config response) do not carry it. */
             _actions?: {
                 [key: string]: components["schemas"]["ActionCapability"];
@@ -11314,6 +11597,8 @@ export interface components {
          *     request would have exceeded, so a client can branch on it without parsing `message`.
          *     `change_freeze` is present only on the `change_frozen` error (#4645): the change freeze that refused the
          *     write, so a client can show when it ends and whether the caller may break it, without parsing `message`.
+         *     `policy_violations` is present only on the `flag_policy_violation` error (#4641): every rule the flag broke,
+         *     so a client can fix them all in one retry without parsing `message`.
          * @example {
          *       "error": "not_found",
          *       "message": "Flag 'new-checkout-flw' was not found in project 'checkout'.",
@@ -11344,6 +11629,7 @@ export interface components {
             connection_id?: string | null;
             plan_limit?: components["schemas"]["PublicPlanLimit"];
             change_freeze?: components["schemas"]["PublicChangeFreeze"];
+            policy_violations?: components["schemas"]["PublicPolicyViolation"][] | null;
         };
         /**
          * @description The freeze behind a `change_frozen` error: `id` and `name` of the window, the environment's
@@ -11942,7 +12228,7 @@ export interface components {
             source: "rule" | "fallthrough" | "off" | "prerequisite" | "error" | "notFound" | "unknown";
             /**
              * Format: uuid
-             * @description For a rule, its id (rules have no key). Null otherwise, or when the SDK didn't say which rule.
+             * @description For a rule, its id (rules have no key). Null otherwise, or when the SDK didn't say which rule. Every rule no longer in the targeting is folded into one source with the all-zero id (00000000-0000-0000-0000-000000000000) and ruleExists false.
              */
             ruleId?: string | null;
             /** @description For a live rule, its description or a generated label. Null otherwise. */
@@ -12264,6 +12550,23 @@ export interface components {
             name: string;
         };
         /**
+         * @description A project's flag policy (#4641): the key convention and required metadata its flags must meet.
+         *     `flagPolicy` on a project is null when it has none. Also the body shape of
+         *     `GET .../projects/{project}/flag-policy`.
+         */
+        PublicFlagPolicy: {
+            separator: components["schemas"]["KeySeparator"];
+            prefixes: string[];
+            pattern?: string | null;
+            patternExample?: string | null;
+            patternHelp?: string | null;
+            requireDescription: boolean;
+            requireOwner: boolean;
+            requireExpiry: boolean;
+            requireTags: boolean;
+            allowedTags?: string[] | null;
+        };
+        /**
          * @description One dead flag the Featureflip Flag Cleanup Action should remove, returned by
          *     `GET .../flags/removal-candidates`. `Treatment` is the kill decision: true → keep the
          *     flag's on-branch, false → keep the off-branch. `Status` is the flag's staleness tier
@@ -12545,6 +12848,12 @@ export interface components {
             members?: number | null;
             /** Format: int32 */
             webhooks?: number | null;
+        };
+        /** @description One broken flag-policy rule: the `rule` code, the `field` it concerns and an agent-facing `message`. */
+        PublicPolicyViolation: {
+            rule: string;
+            field: string;
+            message: string;
         };
         /**
          * @description A single prerequisite entry on a flag's per-environment config. Maps 1:1 onto
@@ -12861,6 +13170,24 @@ export interface components {
          */
         PublicSetFlagOwnerRequest: {
             email?: string | null;
+        };
+        /**
+         * @description Request body for `PUT /api/v1/orgs/{org}/projects/{project}/flag-policy`. It replaces the whole
+         *     policy; `{}`, or a body with every rule off, clears it. Every property is nullable because
+         *     `[ApiController]` would otherwise 400 a body that omits it. `separator` is
+         *     `Any`, `Hyphen` or `Underscore`.
+         */
+        PublicSetFlagPolicyRequest: {
+            separator?: components["schemas"]["KeySeparator"];
+            prefixes?: string[] | null;
+            pattern?: string | null;
+            patternExample?: string | null;
+            patternHelp?: string | null;
+            requireDescription?: boolean | null;
+            requireOwner?: boolean | null;
+            requireExpiry?: boolean | null;
+            requireTags?: boolean | null;
+            allowedTags?: string[] | null;
         };
         /**
          * @description Request body for `PUT /api/v1/orgs/{org}/projects/{project}/flags/{flag}/removal-pr`: the

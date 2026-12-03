@@ -37,6 +37,7 @@
     "GET /api/v1/orgs/{org}/projects": "ProjectResponsePagedResult",
     "GET /api/v1/orgs/{org}/projects/{project}": "ProjectResponse",
     "GET /api/v1/orgs/{org}/projects/{project}/compare": "PublicFlagComparisonRowPagedResult",
+    "GET /api/v1/orgs/{org}/projects/{project}/flag-policy": "PublicFlagPolicy",
     "GET /api/v1/orgs/{org}/projects/{project}/default-flag-lifetime/impact": "PublicDefaultFlagLifetimeImpact",
     "GET /api/v1/orgs/{org}/projects/{project}/flags/{flag}/environments/{env}/ramps": "PublicRolloutRampResponsePagedResult",
     "GET /api/v1/orgs/{org}/projects/{project}/flags/{flag}/environments/{env}/ramps/{rampId}": "PublicRolloutRampResponse",
@@ -80,6 +81,13 @@
         }
       },
       "description": "One entry in a resource's `_actions` block: may the caller perform it, and if not, why."
+    },
+    "KeySeparator": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "One of: Any, Hyphen, Underscore."
     },
     "MeResponse": {
       "type": [
@@ -316,6 +324,16 @@
             "null"
           ]
         },
+        "flagPolicy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PublicFlagPolicy"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "_actions": {
           "type": [
             "object",
@@ -548,9 +566,25 @@
               "type": "null"
             }
           ]
+        },
+        "policy_violations": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PublicPolicyViolation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
         }
       },
-      "description": "The frozen public-API error contract. `error` codes are stable snake_case strings. Wire keys\nare frozen snake_case too (`error`, `message`, `docs_url`, `fields`,\n`retry_after`) — the global camelCase naming policy would otherwise emit\n`docsUrl`/`retryAfter`, breaking the published spec. !:JsonPropertyName\nalways wins over the policy, so these are pinned explicitly rather than relying on the\nproperty names already being lowercase for the single-word ones.\n`did_you_mean`, `next_actions` and `connection_id` are ADDITIVE optional keys\n(null → omitted via the global `DefaultIgnoreCondition = WhenWritingNull`), so\npre-existing error bodies are byte-for-byte unchanged when they're absent.\n\n`connection_id` is present only on the `sso_required` error: the organization\nrequires single sign-on, and this credential didn't come through its identity provider.\n`connection_id` identifies which SSO connection to sign in with.\n`plan_limit` is present only on the `plan_limit_reached` error: which plan cap the\nrequest would have exceeded, so a client can branch on it without parsing `message`.\n`change_freeze` is present only on the `change_frozen` error (#4645): the change freeze that refused the\nwrite, so a client can show when it ends and whether the caller may break it, without parsing `message`."
+      "description": "The frozen public-API error contract. `error` codes are stable snake_case strings. Wire keys\nare frozen snake_case too (`error`, `message`, `docs_url`, `fields`,\n`retry_after`) — the global camelCase naming policy would otherwise emit\n`docsUrl`/`retryAfter`, breaking the published spec. !:JsonPropertyName\nalways wins over the policy, so these are pinned explicitly rather than relying on the\nproperty names already being lowercase for the single-word ones.\n`did_you_mean`, `next_actions` and `connection_id` are ADDITIVE optional keys\n(null → omitted via the global `DefaultIgnoreCondition = WhenWritingNull`), so\npre-existing error bodies are byte-for-byte unchanged when they're absent.\n\n`connection_id` is present only on the `sso_required` error: the organization\nrequires single sign-on, and this credential didn't come through its identity provider.\n`connection_id` identifies which SSO connection to sign in with.\n`plan_limit` is present only on the `plan_limit_reached` error: which plan cap the\nrequest would have exceeded, so a client can branch on it without parsing `message`.\n`change_freeze` is present only on the `change_frozen` error (#4645): the change freeze that refused the\nwrite, so a client can show when it ends and whether the caller may break it, without parsing `message`.\n`policy_violations` is present only on the `flag_policy_violation` error (#4641): every rule the flag broke,\nso a client can fix them all in one retry without parsing `message`."
     },
     "PublicChangeFreeze": {
       "type": [
@@ -1945,7 +1979,7 @@
             "string",
             "null"
           ],
-          "description": "For a rule, its id (rules have no key). Null otherwise, or when the SDK didn't say which rule."
+          "description": "For a rule, its id (rules have no key). Null otherwise, or when the SDK didn't say which rule. Every rule no longer in the targeting is folded into one source with the all-zero id (00000000-0000-0000-0000-000000000000) and ruleExists false."
         },
         "ruleLabel": {
           "type": [
@@ -2598,6 +2632,91 @@
         }
       },
       "description": "A flag's owner as returned on flag reads. Null means the flag is unowned."
+    },
+    "PublicFlagPolicy": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "separator": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/KeySeparator"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prefixes": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "pattern": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "patternExample": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "patternHelp": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "requireDescription": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "requireOwner": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "requireExpiry": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "requireTags": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "allowedTags": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "description": "A project's flag policy (#4641): the key convention and required metadata its flags must meet.\n`flagPolicy` on a project is null when it has none. Also the body shape of\n`GET .../projects/{project}/flag-policy`."
     },
     "PublicFlagRemovalCandidate": {
       "type": [
@@ -3435,6 +3554,33 @@
       },
       "description": "A plan's caps. Null means unlimited. The environment and flag caps are per project, and an\narchived flag does not count against the flag cap. These are the same caps a write is refused\nby with a 403 `plan_limit_reached`, whose `plan_limit.resource` names the same\ncollections."
     },
+    "PublicPolicyViolation": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "rule": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "field": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "description": "One broken flag-policy rule: the `rule` code, the `field` it concerns and an agent-facing `message`."
+    },
     "PublicPrerequisiteDto": {
       "type": [
         "object",
@@ -4243,6 +4389,91 @@
         }
       },
       "description": "Request body for `PUT /api/v1/orgs/{org}/projects/{project}/flags/{flag}/owner`. A dedicated\nsub-resource for the same reason as expiry: the main flag PUT is a full replace, so an owner field\nthere would let every client that doesn't know about owners wipe one. `email` must belong\nto an active member of the organization (case-insensitive)."
+    },
+    "PublicSetFlagPolicyRequest": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "separator": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/KeySeparator"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prefixes": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "pattern": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "patternExample": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "patternHelp": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "requireDescription": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "requireOwner": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "requireExpiry": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "requireTags": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "allowedTags": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "description": "Request body for `PUT /api/v1/orgs/{org}/projects/{project}/flag-policy`. It replaces the whole\npolicy; `{}`, or a body with every rule off, clears it. Every property is nullable because\n`[ApiController]` would otherwise 400 a body that omits it. `separator` is\n`Any`, `Hyphen` or `Underscore`."
     },
     "PublicSetFlagRemovalPrRequest": {
       "type": [

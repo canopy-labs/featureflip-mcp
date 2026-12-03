@@ -1,6 +1,6 @@
 {
   "name": "@featureflip/mcp",
-  "version": "0.12.1",
+  "version": "0.13.0",
   "mcpName": "io.github.canopy-labs/featureflip",
   "description": "MCP server for managing Featureflip feature flags from AI agents and editors",
   "keywords": [
@@ -54,7 +54,7 @@
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vite-plugin-dts": "^5.1.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.1"
   },
   "engines": { "node": ">=20.19.0" }
 }

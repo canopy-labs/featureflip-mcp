@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.13.0 — 2026-12-03
+
+### Added
+
+- `get_flag_policy` and `set_flag_policy` read and change a project's flag policy (key convention and required flag metadata). `set_flag_policy` changes only the fields you pass, keeps the rest, and returns the previous policy; `clear: true` removes the policy. A `flag_policy_violation` refusal now lists each violation's rule, field and message. (#4641)
+- `set_flag_permanent` takes `clearExpiry: true` to remove a flag's expiry date while marking it permanent, in one write. Without it, a dated flag is still refused with `PERMANENT_FLAG_HAS_EXPIRY`. This is the only way to make a dated flag permanent when the project's flag policy requires an expiry and there is no default flag lifetime, because clearing the date first breaks the policy. Passing it with `permanent: false` is refused. (#6355)
+- `wrap_feature` takes `expiresAtUtc`, `ownerEmail` and `isPermanent`, so the flag it creates can meet a policy that requires an expiry or an owner. (#4641)
+
+### Changed
+
+- `create_flag` and `wrap_feature` point to `get_flag_policy` and explain how to retry after `flag_policy_violation`. `set_flag_expiry`, `set_flag_owner` and `set_flag_permanent` now say that clearing an expiry or an owner, or making a flag temporary, is refused when the project's flag policy requires it.
+
 ## 0.12.1 — 2026-11-24
 
 ### Fixed

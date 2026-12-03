@@ -281,6 +281,39 @@ describe('flag CRUD tools', () => {
     expect(JSON.parse((unmarked.content as { text: string }[])[0].text)).toEqual({ project: 'web', flag: 'kill', permanent: false });
   });
 
+  it('set_flag_permanent sends clearExpiry only when asked, so a dated flag can be marked in one write (#6355)', async () => {
+    const { api, calls } = mockApi([
+      { method: 'PUT', path: `${FLAGS}/promo/permanent`, status: 204 },
+      { method: 'PUT', path: `${FLAGS}/kill/permanent`, status: 204 },
+    ]);
+    const client = await connectClient({ api, org: ORG });
+
+    const marked = await client.callTool({
+      name: 'set_flag_permanent',
+      arguments: { project: 'web', flag: 'promo', permanent: true, clearExpiry: true },
+    });
+    await client.callTool({ name: 'set_flag_permanent', arguments: { project: 'web', flag: 'kill', permanent: true } });
+
+    expect(marked.isError).toBeFalsy();
+    expect(new URL(calls[0].url).searchParams.get('clearExpiry')).toBe('true');
+    // Without it the server keeps refusing a dated flag, so a date is never dropped unasked.
+    expect(new URL(calls[1].url).searchParams.has('clearExpiry')).toBe(false);
+  });
+
+  it('set_flag_permanent refuses clearExpiry when making a flag temporary, without calling the API', async () => {
+    const { api, calls } = mockApi([]);
+    const client = await connectClient({ api, org: ORG });
+
+    const result = await client.callTool({
+      name: 'set_flag_permanent',
+      arguments: { project: 'web', flag: 'kill', permanent: false, clearExpiry: true },
+    });
+
+    expect(result.isError).toBe(true);
+    expect((result.content as { text: string }[])[0].text).toContain('clearExpiry');
+    expect(calls).toHaveLength(0);
+  });
+
   it('set_flag_permanent surfaces the refusal for a flag with an expiry date', async () => {
     const { api } = mockApi([
       {

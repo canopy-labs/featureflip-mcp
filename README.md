@@ -47,7 +47,7 @@ CRUD: `list_projects`, `list_environments`, `list_flags`, `get_flag`, `create_fl
 `delete_flag`, `archive_flag`, `restore_flag`, `set_flag_expiry`, `set_flag_owner`, `set_flag_permanent`,
 `toggle_flag`, `update_flag_environment_config`, `copy_flag_config`, `get_targeting`, `update_targeting`,
 `manage_targeting_rule`, `manage_variation`, `list_segments`, `get_segment`, `manage_segment`,
-`manage_project`, `set_default_flag_lifetime`, `manage_environment`, `list_sdk_keys`, `manage_sdk_key`,
+`manage_project`, `set_default_flag_lifetime`, `get_flag_policy`, `set_flag_policy`, `manage_environment`, `list_sdk_keys`, `manage_sdk_key`,
 `list_flag_triggers`, `manage_flag_trigger`, `list_rollout_ramps`, `manage_rollout_ramp`,
 `list_change_freezes`, `manage_change_freeze`, `list_flag_versions`, `restore_flag_version`
 

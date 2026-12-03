@@ -2,6 +2,8 @@
   "list_projects",
   "manage_project",
   "set_default_flag_lifetime",
+  "get_flag_policy",
+  "set_flag_policy",
   "list_environments",
   "manage_environment",
   "list_sdk_keys",
