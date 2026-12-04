@@ -170,3 +170,91 @@ describe('per-environment tools', () => {
     expect(tool?.description).toContain('zero means no evaluations were reported');
   });
 });
+
+describe('toggle_flag on a Boolean flag that still serves false (#6398)', () => {
+  const VARIATIONS = [
+    { id: 'var-t', key: 'true', value: 'true' },
+    { id: 'var-f', key: 'false', value: 'false' },
+  ];
+
+  function routes(opts: { type?: string; defaultVariationId?: string; strategy?: string; rules?: unknown[] }) {
+    return mockApi([
+      { method: 'POST', path: `${FLAG}/environments/development/toggle`, status: 204 },
+      { method: 'GET', path: FLAG, json: { key: 'checkout-v2', type: opts.type ?? 'Boolean', variations: VARIATIONS } },
+      {
+        method: 'GET',
+        path: `${FLAG}/environments/development`,
+        json: {
+          environmentKey: 'development',
+          isEnabled: true,
+          defaultVariationId: opts.defaultVariationId ?? 'var-f',
+          strategy: opts.strategy ?? 'SingleVariation',
+          prerequisites: [],
+        },
+      },
+      { method: 'GET', path: `${FLAG}/environments/development/targeting`, json: { isEnabled: true, rules: opts.rules ?? [] } },
+    ]);
+  }
+
+  async function toggle(api: ReturnType<typeof mockApi>['api'], enabled = true) {
+    const client = await connectClient({ api, org: ORG });
+    const result = await client.callTool({
+      name: 'toggle_flag',
+      arguments: { project: 'web', flag: 'checkout-v2', environment: 'development', enabled },
+    });
+    expect(result.isError).toBeFalsy();
+    return result.structuredContent as { enabled: boolean; warning?: string; next_steps?: string[] };
+  }
+
+  it('warns, with the exact call that serves true, when the default variation is false and no rule serves true', async () => {
+    const { api } = routes({});
+    const out = await toggle(api);
+    expect(out.enabled).toBe(true);
+    expect(out.warning).toMatch(/serves false/);
+    expect(out.next_steps?.join('\n')).toContain('update_flag_environment_config');
+    expect(out.next_steps?.join('\n')).toContain('defaultVariationId: "var-t"');
+  });
+
+  it('does not warn when the default variation is already true', async () => {
+    const { api } = routes({ defaultVariationId: 'var-t' });
+    expect((await toggle(api)).warning).toBeUndefined();
+  });
+
+  it('does not warn when a targeting rule serves true', async () => {
+    const { api } = routes({ rules: [{ id: 'r1', variationId: 'var-t', rolloutPercentage: 10 }] });
+    expect((await toggle(api)).warning).toBeUndefined();
+  });
+
+  it('warns when the only rules serve false', async () => {
+    const { api } = routes({ rules: [{ id: 'r1', variationId: 'var-f' }] });
+    expect((await toggle(api)).warning).toMatch(/serves false/);
+  });
+
+  it('does not warn when the default rule is a percentage rollout', async () => {
+    // A default-rule rollout exists exactly when strategy is PercentageRollout
+    // (FlagEnvironmentConfiguration.SetFallthroughRollout / SetStrategy).
+    const { api } = routes({ strategy: 'PercentageRollout' });
+    expect((await toggle(api)).warning).toBeUndefined();
+  });
+
+  it('does not warn for a non-Boolean flag', async () => {
+    const { api } = routes({ type: 'String' });
+    expect((await toggle(api)).warning).toBeUndefined();
+  });
+
+  it('does not read the flag back when disabling', async () => {
+    const { api, calls } = routes({});
+    const out = await toggle(api, false);
+    expect(out.warning).toBeUndefined();
+    expect(calls).toHaveLength(1);
+  });
+
+  it('still reports the toggle when the read-back fails', async () => {
+    // Only the toggle route is mocked: every read 404s. The write has applied, so the
+    // advisory check must not turn it into an error.
+    const { api } = mockApi([{ method: 'POST', path: `${FLAG}/environments/development/toggle`, status: 204 }]);
+    const out = await toggle(api);
+    expect(out).toMatchObject({ enabled: true });
+    expect(out.warning).toBeUndefined();
+  });
+});

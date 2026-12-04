@@ -62,7 +62,10 @@ export function registerFlagTools(server: McpServer, ctx: ToolContext): void {
       title: 'Create feature flag',
       description:
         'Create a feature flag. type is one of Boolean|String|Number|Json. Boolean flags get true/false variations automatically; ' +
-        'for other types pass initialVariations. The flag is created in every environment of the project (disabled).' +
+        'for other types pass initialVariations. The flag is created in every environment of the project (disabled). ' +
+        'A Boolean flag\'s default variation is false, so enabling it with toggle_flag alone serves false to everyone: ' +
+        'to turn it on for everyone, set defaultVariationId to the true variation\'s id (in the returned variations) ' +
+        'with update_flag_environment_config.' +
         ' A project may have a flag policy (see get_flag_policy). If creation fails with flag_policy_violation, read policy_violations, fix the key/fields and retry.',
       inputSchema: z.object({
         project: projectParam,

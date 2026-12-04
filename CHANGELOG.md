@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.1 — 2026-12-04
+
+### Fixed
+
+- A new Boolean flag's default variation is `false`, so enabling it serves `false` to everyone, and the tools an agent uses to ship a feature never said so. `wrap_feature`, `create_flag` and `toggle_flag` now say it in their descriptions. `wrap_feature` returns `trueVariationId`, and its `next_steps` give the `update_flag_environment_config` call that sets it as the default variation before `toggle_flag`. When `toggle_flag` enables a Boolean flag that still serves `false` to everyone (default variation `false`, no default-rule rollout, no targeting rule serving `true`), its result carries a `warning` and that call in `next_steps`. (#6398)
+
 ## 0.13.0 — 2026-12-03
 
 ### Added

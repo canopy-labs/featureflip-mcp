@@ -74,6 +74,47 @@ describe('wrap_feature', () => {
     expect(text).toContain('boolVariation');
     expect(text).toContain('npm install');
   });
+
+  it('says the new flag serves false when enabled and returns the true variation id (#6398)', async () => {
+    const { api } = mockApi([
+      {
+        method: 'POST',
+        path: /\/flags$/,
+        status: 201,
+        json: {
+          key: 'new-checkout',
+          type: 'Boolean',
+          variations: [
+            { id: 'var-t', key: 'true', value: 'true' },
+            { id: 'var-f', key: 'false', value: 'false' },
+          ],
+        },
+      },
+    ]);
+    const client = await connectClient({ api, org: ORG });
+    const result = await client.callTool({
+      name: 'wrap_feature',
+      arguments: { project: 'web', key: 'new-checkout', language: 'node' },
+    });
+    expect(result.isError).toBeFalsy();
+    const out = result.structuredContent as { trueVariationId: string | null; next_steps: string[] };
+    expect(out.trueVariationId).toBe('var-t');
+    const steps = out.next_steps.join('\n');
+    expect(steps).toMatch(/serves false/);
+    expect(steps).toContain('update_flag_environment_config');
+    expect(steps).toContain('defaultVariationId: "var-t"');
+  });
+
+  it('describes the false default in its tool description, as do create_flag and toggle_flag (#6398)', async () => {
+    const { api } = mockApi([]);
+    const client = await connectClient({ api, org: ORG });
+    const { tools } = await client.listTools();
+    for (const name of ['wrap_feature', 'create_flag', 'toggle_flag']) {
+      const d = tools.find((t) => t.name === name)?.description ?? '';
+      expect(d, name).toMatch(/serves false/);
+      expect(d, name).toContain('update_flag_environment_config');
+    }
+  });
 });
 
 describe('wrap_feature clientSideVisible', () => {

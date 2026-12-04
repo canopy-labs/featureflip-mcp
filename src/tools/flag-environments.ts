@@ -12,17 +12,58 @@ const strategies = z.enum(['SingleVariation', 'PercentageRollout', 'TargetedRoll
 type FlagDetail = components['schemas']['PublicFlagResponse'];
 type EnvConfig = components['schemas']['PublicFlagEnvConfigResponse'];
 type Evaluations = components['schemas']['PublicFlagEvaluationsResponse'];
+type Targeting = components['schemas']['PublicTargetingConfigResponse'];
 
 export function registerFlagEnvironmentTools(server: McpServer, ctx: ToolContext): void {
   const flagBase = (project: string, flag: string) =>
     `/api/v1/orgs/${enc(ctx.org)}/projects/${enc(project)}/flags/${enc(flag)}`;
+
+  // Since #1760 a new Boolean flag's default variation is false, so enabling it serves false
+  // to everyone until the default variation changes, and nothing errors (#6398). Reads the
+  // flag back after the toggle and, when that is the state, says so with the call that fixes it.
+  async function servesFalseToEveryone(project: string, flag: string, environment: string) {
+    let detail: FlagDetail, env: EnvConfig, targeting: Targeting;
+    try {
+      [detail, env, targeting] = await Promise.all([
+        ctx.api.request<FlagDetail>('GET', flagBase(project, flag)),
+        ctx.api.request<EnvConfig>('GET', `${flagBase(project, flag)}/environments/${enc(environment)}`),
+        ctx.api.request<Targeting>('GET', `${flagBase(project, flag)}/environments/${enc(environment)}/targeting`),
+      ]);
+    } catch {
+      // The toggle has already applied; this check is advisory, so a failed read only skips it.
+      return undefined;
+    }
+    if (detail.type !== 'Boolean') return undefined;
+    // A percentage rollout on the default rule exists exactly when strategy is PercentageRollout,
+    // and it can serve true without the default variation being true.
+    if (env.strategy !== 'SingleVariation') return undefined;
+    const variations = detail.variations ?? [];
+    const trueVariation = variations.find((v) => v.value === 'true');
+    const defaultVariation = variations.find((v) => v.id === env.defaultVariationId);
+    if (!trueVariation || defaultVariation?.value !== 'false') return undefined;
+    if ((targeting.rules ?? []).some((r) => r.variationId === trueVariation.id)) return undefined;
+    return {
+      warning:
+        `${flag} is enabled in ${environment} but serves false to everyone: its default variation is false and ` +
+        'no targeting rule serves true.',
+      next_steps: [
+        `To serve true to everyone: update_flag_environment_config { project: "${project}", flag: "${flag}", ` +
+          `environment: "${environment}", defaultVariationId: "${trueVariation.id}" }.`,
+        'To serve true to some contexts only, add a rule with update_targeting or manage_targeting_rule.',
+      ],
+    };
+  }
 
   server.registerTool(
     'toggle_flag',
     {
       title: 'Toggle flag in environment',
       description:
-        'Enable or disable a flag in ONE environment. Affects live evaluation immediately — double-check the environment.',
+        'Enable or disable a flag in ONE environment. Affects live evaluation immediately — double-check the environment. ' +
+        'An enabled flag serves its default variation to every context no targeting rule matches, and a new Boolean ' +
+        'flag\'s default variation is false: enabled as created, it serves false to everyone. To turn it on for everyone, ' +
+        'also set defaultVariationId to the true variation with update_flag_environment_config. ' +
+        'When enabling leaves a Boolean flag serving false to everyone, the result carries a warning and that call in next_steps.',
       inputSchema: z.object({
         project: projectParam,
         flag: flagParam,
@@ -32,7 +73,14 @@ export function registerFlagEnvironmentTools(server: McpServer, ctx: ToolContext
         freeze_override: freezeOverrideParam,
       }),
       outputSchema: objectOutput(
-        { project: { type: 'string' }, flag: { type: 'string' }, environment: { type: 'string' }, enabled: { type: 'boolean' } },
+        {
+          project: { type: 'string' },
+          flag: { type: 'string' },
+          environment: { type: 'string' },
+          enabled: { type: 'boolean' },
+          warning: { type: 'string', description: 'Set when the enabled Boolean flag still serves false to everyone' },
+          next_steps: { type: 'array', items: { type: 'string' } },
+        },
         ['project', 'flag', 'environment', 'enabled'],
       ),
       annotations: { destructiveHint: true },
@@ -48,7 +96,8 @@ export function registerFlagEnvironmentTools(server: McpServer, ctx: ToolContext
           reason,
           freezeOverride: freeze_override,
         });
-        return okJson({ project, flag, environment, enabled });
+        const servesFalse = enabled ? await servesFalseToEveryone(project, flag, environment) : undefined;
+        return okJson({ project, flag, environment, enabled, ...servesFalse });
       });
     },
   );

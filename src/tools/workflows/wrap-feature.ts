@@ -3,8 +3,11 @@ import * as z from 'zod/v4';
 import { enc } from '../../client.js';
 import { okJson, run } from '../../errors.js';
 import type { ToolContext } from '../context.js';
-import { endpoint, objectOutput, shape } from '../outputs.js';
+import { endpoint, nullable, objectOutput, shape } from '../outputs.js';
 import { LANGUAGES, isClientSideLanguage, snippetFor } from './snippets.js';
+import type { components } from '../../generated/api-types.js';
+
+type FlagDetail = components['schemas']['PublicFlagResponse'];
 
 export function registerWrapFeatureTool(server: McpServer, ctx: ToolContext): void {
   server.registerTool(
@@ -13,8 +16,10 @@ export function registerWrapFeatureTool(server: McpServer, ctx: ToolContext): vo
       title: 'Wrap a feature in a new flag',
       description:
         'Create a Boolean feature flag and get back the SDK code snippet to guard the new code path with it. ' +
-        'Returns the snippet only — apply the edit yourself. The flag starts DISABLED in every environment; ' +
-        'enable it with toggle_flag when ready.' +
+        'Returns the snippet only — apply the edit yourself. The flag starts DISABLED in every environment, ' +
+        'and its default variation is false, so enabling it with toggle_flag alone serves false to everyone. ' +
+        'To turn it on for everyone in an environment, first set defaultVariationId to trueVariationId (returned) ' +
+        'with update_flag_environment_config, then enable it with toggle_flag.' +
         ' A project may have a flag policy (see get_flag_policy). If creation fails with flag_policy_violation, read policy_violations, fix the key/fields and retry.',
       inputSchema: z.object({
         project: z.string().describe('Project key'),
@@ -44,14 +49,22 @@ export function registerWrapFeatureTool(server: McpServer, ctx: ToolContext): vo
         idempotency_key: z.string().optional().describe('Idempotency-Key header for safe retries'),
       }),
       outputSchema: objectOutput(
-        { flag: endpoint('POST /api/v1/orgs/{org}/projects/{project}/flags'), integration: shape({ language: { type: 'string' }, install: { type: 'string' }, code: { type: 'string' }, notes: { type: 'string' } }), next_steps: { type: 'array', items: { type: 'string' } } },
-        ['flag', 'integration', 'next_steps'],
+        {
+          flag: endpoint('POST /api/v1/orgs/{org}/projects/{project}/flags'),
+          trueVariationId: {
+            ...nullable('string'),
+            description: 'Id of the flag\'s true variation: pass it as defaultVariationId to update_flag_environment_config',
+          },
+          integration: shape({ language: { type: 'string' }, install: { type: 'string' }, code: { type: 'string' }, notes: { type: 'string' } }),
+          next_steps: { type: 'array', items: { type: 'string' } },
+        },
+        ['flag', 'trueVariationId', 'integration', 'next_steps'],
       ),
       annotations: { destructiveHint: false },
     },
     async ({ project, key, name, description, tags, expiresAtUtc, ownerEmail, isPermanent, language, idempotency_key }) =>
       run(async () => {
-        const flag = await ctx.api.request(
+        const flag = await ctx.api.request<FlagDetail>(
           'POST',
           `/api/v1/orgs/${enc(ctx.org)}/projects/${enc(project)}/flags`,
           {
@@ -72,8 +85,11 @@ export function registerWrapFeatureTool(server: McpServer, ctx: ToolContext): vo
           },
         );
         const snippet = snippetFor(language, key);
+        const trueVariationId = flag.variations?.find((v) => v.value === 'true')?.id ?? null;
+        const env = '<env>';
         return okJson({
           flag,
+          trueVariationId,
           integration: {
             language,
             install: snippet.install,
@@ -82,8 +98,14 @@ export function registerWrapFeatureTool(server: McpServer, ctx: ToolContext): vo
           },
           next_steps: [
             'Apply the snippet around the new code path.',
-            `Enable in a non-production environment first: toggle_flag { project: "${project}", flag: "${key}", environment: "<env>", enabled: true }.`,
-            'Ramp with update_targeting (rolloutPercentage) when ready.',
+            // Since #1760 a new Boolean flag's default variation is false: enabling it alone
+            // serves false to everyone, with no error (#6398).
+            'The flag serves false even when enabled until its default variation is true. To turn it on for everyone ' +
+              `in a non-production environment first: update_flag_environment_config { project: "${project}", flag: "${key}", ` +
+              `environment: "${env}", defaultVariationId: "${trueVariationId ?? '<id of the true variation>'}" }, then ` +
+              `toggle_flag { project: "${project}", flag: "${key}", environment: "${env}", enabled: true }.`,
+            'To ramp instead, keep the default variation false, enable the flag and add a rule serving true with ' +
+              'update_targeting (rolloutPercentage).',
           ],
         });
       }),
