@@ -45,5 +45,12 @@
   "list_removal_candidates",
   "wrap_feature",
   "list_change_freezes",
-  "manage_change_freeze"
+  "manage_change_freeze",
+  "list_change_requests",
+  "get_change_request",
+  "propose_flag_change",
+  "propose_segment_change",
+  "review_change_request",
+  "apply_change_request",
+  "withdraw_change_request"
 ]

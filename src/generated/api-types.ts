@@ -893,6 +893,890 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orgs/{org}/projects/{project}/change-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists the project's change requests, newest first, cursor-paginated.
+         * @description Each filter narrows: `status`
+         *     (`pending`, `applied`, `declined`, `withdrawn`), `environment` and `flag` (flag
+         *     requests), `segment` (segment requests), and `mine` (requests you opened). Items carry no
+         *     `currentFlag`/`currentSegment`; read one request for its diff.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    status?: string;
+                    environment?: string;
+                    flag?: string;
+                    segment?: string;
+                    mine?: boolean;
+                    /** @description Page size: 1 to 100 items, 20 when omitted. A value outside that range is clamped, not rejected: below 1 reads as 1, above 100 as 100. */
+                    limit?: number;
+                    cursor?: string;
+                };
+                header?: never;
+                path: {
+                    org: string;
+                    project: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicChangeRequestResponsePagedResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Authentication is required, or the supplied API token is invalid or expired. */
+                401: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Rate limit exceeded. Retry after the interval indicated by the Retry-After header. */
+                429: {
+                    headers: {
+                        /** @description Number of seconds to wait before retrying the request. */
+                        "Retry-After"?: number;
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Opens a change request for a flag's configuration in an environment that requires approval, or for a segment used where approval is required.
+         * @description Requires Member. Send the reason in `X-Intent-Reason`. A target nothing
+         *     protects is refused with 409 `approval_not_required`. `baseVersion` names the version the proposal was
+         *     written against; one that isn't the target's latest is refused with 409 `change_request_stale` and nothing
+         *     is created. Supports the `Idempotency-Key` header.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Why you are making this change, recorded in the audit log. Percent-encoded UTF-8 (encode it the way encodeURIComponent does); at most 2048 characters after decoding. Required when the target environment — or, for project-wide changes, any environment in the project — requires a change reason; without one the request is refused with 422 change_reason_required. */
+                    "X-Intent-Reason"?: string;
+                };
+                path: {
+                    org: string;
+                    project: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PublicCreateChangeRequestRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicChangeRequestResponse"];
+                    };
+                };
+                /** @description The request is malformed, or it carries an If-Match header, which this endpoint can't evaluate. Send no If-Match, or `*`. */
+                400: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Authentication is required, or the supplied API token is invalid or expired. */
+                401: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description The change request's state refuses the action (error code approval_not_required: nothing the change reaches requires approval: make it directly; change_request_stale: something changed since it was read: on create or on a PATCH carrying a proposal, baseVersion isn't the target's latest version, so read it again; on apply, the target changed since the proposal was written and the requester rebases it with a PATCH carrying a new proposal; on a review, the requester revised the proposal after the proposalRevision you sent, so reload and review the current revision). */
+                409: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description The request body has no Content-Type, or one that isn't JSON (error code unsupported_media_type). Send it as application/json. */
+                415: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description A change reason is required: this change affects an environment that requires one (error code change_reason_required). Retry with the X-Intent-Reason header. */
+                422: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Rate limit exceeded. Retry after the interval indicated by the Retry-After header. */
+                429: {
+                    headers: {
+                        /** @description Number of seconds to wait before retrying the request. */
+                        "Retry-After"?: number;
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org}/projects/{project}/change-requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gets a change request with its approval tally, whether it is stale, and both sides of its diff: `proposedFlag`/`proposedSegment` and what the target holds now, `currentFlag`/`currentSegment`. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Optional. An ETag of this resource. The response is 200 only if it is still the current one; otherwise 412 `precondition_failed`. `*` or no header always reads. */
+                    "If-Match"?: string;
+                };
+                path: {
+                    org: string;
+                    project: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        /** @description Strong ETag of the resource's whole body as sent to this caller: it changes whenever anything in the body does. Send it back as If-Match on a PUT. */
+                        ETag?: string;
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicChangeRequestResponse"];
+                    };
+                };
+                /** @description Authentication is required, or the supplied API token is invalid or expired. */
+                401: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description The resource's current ETag is not the If-Match one. */
+                412: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Rate limit exceeded. Retry after the interval indicated by the Retry-After header. */
+                429: {
+                    headers: {
+                        /** @description Number of seconds to wait before retrying the request. */
+                        "Retry-After"?: number;
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * The requester edits a pending change request.
+         * @description A new proposal (`flagProposal` for a flag request,
+         *     `segmentProposal` for a segment one) rebases it onto the target's current version, which is how a stale
+         *     request becomes applicable again. A proposal needs `baseVersion`, the target's latest version (409
+         *     `change_request_stale` otherwise). Any edit voids the approvals given so far. A field left out is unchanged.
+         *     Requires Member; only the requester may revise.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    org: string;
+                    project: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PublicReviseChangeRequestRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicChangeRequestResponse"];
+                    };
+                };
+                /** @description The request is malformed, or it carries an If-Match header, which this endpoint can't evaluate. Send no If-Match, or `*`. */
+                400: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Authentication is required, or the supplied API token is invalid or expired. */
+                401: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description The change request's state refuses the action (error code change_request_closed: the request was applied, declined or withdrawn and can't change; change_request_stale: something changed since it was read: on create or on a PATCH carrying a proposal, baseVersion isn't the target's latest version, so read it again; on apply, the target changed since the proposal was written and the requester rebases it with a PATCH carrying a new proposal; on a review, the requester revised the proposal after the proposalRevision you sent, so reload and review the current revision). */
+                409: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description The request body has no Content-Type, or one that isn't JSON (error code unsupported_media_type). Send it as application/json. */
+                415: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Rate limit exceeded. Retry after the interval indicated by the Retry-After header. */
+                429: {
+                    headers: {
+                        /** @description Number of seconds to wait before retrying the request. */
+                        "Retry-After"?: number;
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/orgs/{org}/projects/{project}/change-requests/{id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approves or declines the request's current revision.
+         * @description A decline closes it. Send the `proposalRevision` you
+         *     reviewed: if the requester revised since, the review is refused (409 `change_request_stale`) and nothing is
+         *     recorded. The requester can't review their own request, and a reviewer needs the environment's approver role
+         *     (403 otherwise). Giving the same decision twice on one revision is refused (409
+         *     `change_request_already_reviewed`); a reviewer who approved may still decline that revision, which closes
+         *     the request. Requires Member. Supports the `Idempotency-Key` header.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    org: string;
+                    project: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PublicReviewChangeRequestRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicChangeRequestResponse"];
+                    };
+                };
+                /** @description The request is malformed, or it carries an If-Match header, which this endpoint can't evaluate. Send no If-Match, or `*`. */
+                400: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Authentication is required, or the supplied API token is invalid or expired. */
+                401: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description The change request's state refuses the action (error code change_request_closed: the request was applied, declined or withdrawn and can't change; change_request_stale: something changed since it was read: on create or on a PATCH carrying a proposal, baseVersion isn't the target's latest version, so read it again; on apply, the target changed since the proposal was written and the requester rebases it with a PATCH carrying a new proposal; on a review, the requester revised the proposal after the proposalRevision you sent, so reload and review the current revision; self_approval_not_allowed: the requester can't review their own request; approval_not_required: nothing the change reaches requires approval: make it directly; change_request_already_reviewed: you already gave this decision on the current revision (an approver may still decline the revision they approved)). */
+                409: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description The request body has no Content-Type, or one that isn't JSON (error code unsupported_media_type). Send it as application/json. */
+                415: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Rate limit exceeded. Retry after the interval indicated by the Retry-After header. */
+                429: {
+                    headers: {
+                        /** @description Number of seconds to wait before retrying the request. */
+                        "Retry-After"?: number;
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org}/projects/{project}/change-requests/{id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Applies an approved change request: the proposal is written whole, recorded with the request's reason and marked as applied through it.
+         * @description Allowed to the requester and to anyone who may approve it in every environment it
+         *     reaches (a segment request can reach several). A stale request (409
+         *     `change_request_stale`) must be rebased first; one short of approvals now, by current roles and settings, is
+         *     refused (409 `change_request_not_approved`). A change freeze still refuses it (423). Requires Member.
+         *     A request opened without a change reason takes the caller's `X-Intent-Reason`, and is refused (422
+         *     `change_reason_required`) without one when the environment requires a reason now.
+         *     Supports the `Idempotency-Key` header.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Why you are making this change, recorded in the audit log. Percent-encoded UTF-8 (encode it the way encodeURIComponent does); at most 2048 characters after decoding. Required when the target environment — or, for project-wide changes, any environment in the project — requires a change reason; without one the request is refused with 422 change_reason_required. */
+                    "X-Intent-Reason"?: string;
+                    /** @description Owner/Admin only: `true` breaks an active change freeze for this one request; requires X-Intent-Reason. */
+                    "X-Freeze-Override"?: boolean;
+                };
+                path: {
+                    org: string;
+                    project: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicChangeRequestResponse"];
+                    };
+                };
+                /** @description The request is malformed, or it carries an If-Match header, which this endpoint can't evaluate. Send no If-Match, or `*`. */
+                400: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Authentication is required, or the supplied API token is invalid or expired. */
+                401: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description The change request's state refuses the action (error code change_request_closed: the request was applied, declined or withdrawn and can't change; change_request_stale: something changed since it was read: on create or on a PATCH carrying a proposal, baseVersion isn't the target's latest version, so read it again; on apply, the target changed since the proposal was written and the requester rebases it with a PATCH carrying a new proposal; on a review, the requester revised the proposal after the proposalRevision you sent, so reload and review the current revision; change_request_not_approved: the request doesn't have the approvals it needs now). */
+                409: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description A change reason is required: this change affects an environment that requires one (error code change_reason_required). Retry with the X-Intent-Reason header. */
+                422: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description A change freeze covers this environment (error code change_frozen; the change_freeze object names the window, when it ends and whether the caller may break it). An Owner or Admin can retry with X-Freeze-Override: true and an X-Intent-Reason. */
+                423: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Rate limit exceeded. Retry after the interval indicated by the Retry-After header. */
+                429: {
+                    headers: {
+                        /** @description Number of seconds to wait before retrying the request. */
+                        "Retry-After"?: number;
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org}/projects/{project}/change-requests/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Closes a pending change request without applying it.
+         * @description Allowed to its requester and to an organization Admin or
+         *     Owner, who may withdraw any request in the project (so a stale request whose requester has left can be cleared);
+         *     anyone else gets 403. Requires Member. Supports the `Idempotency-Key` header.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    org: string;
+                    project: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicChangeRequestResponse"];
+                    };
+                };
+                /** @description The request is malformed, or it carries an If-Match header, which this endpoint can't evaluate. Send no If-Match, or `*`. */
+                400: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Authentication is required, or the supplied API token is invalid or expired. */
+                401: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description The change request's state refuses the action (error code change_request_closed: the request was applied, declined or withdrawn and can't change). */
+                409: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Rate limit exceeded. Retry after the interval indicated by the Retry-After header. */
+                429: {
+                    headers: {
+                        /** @description Number of seconds to wait before retrying the request. */
+                        "Retry-After"?: number;
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orgs/{org}/projects/{project}/environments": {
         parameters: {
             query?: never;
@@ -1401,6 +2285,18 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval, and a change request can't carry this kind of change. Only a caller whose role is at or above the environment's bypass role can make it (on /api/v1 the bypass is implicit); when the environment lets no role bypass, nobody can until an Owner changes its approval settings. */
+                409: {
                     headers: {
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
                         "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
@@ -2000,7 +2896,8 @@ export interface paths {
         /**
          * Updates a flag's name/description/tags/client-side visibility.
          * @description Requires at least Member. Changing
-         *     client-side visibility needs a change reason when any environment of the project requires one.
+         *     client-side visibility needs a change reason when any environment of the project requires one, and
+         *     approval in every environment requiring it where the flag is enabled.
          *     Key and type are immutable via this endpoint (mirrors UpdateFeatureFlagCommand,
          *     which carries no `Key`/`Type`).
          */
@@ -2076,6 +2973,18 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval, and a change request can't carry this kind of change. Only a caller whose role is at or above the environment's bypass role can make it (on /api/v1 the bypass is implicit); when the environment lets no role bypass, nobody can until an Owner changes its approval settings. */
+                409: {
                     headers: {
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
                         "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
@@ -2210,6 +3119,18 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval, and a change request can't carry this kind of change. Only a caller whose role is at or above the environment's bypass role can make it (on /api/v1 the bypass is implicit); when the environment lets no role bypass, nobody can until an Owner changes its approval settings. */
+                409: {
                     headers: {
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
                         "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
@@ -3231,6 +4152,18 @@ export interface paths {
                         "application/json": components["schemas"]["PublicApiErrorEnvelope"];
                     };
                 };
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval, and a change request can't carry this kind of change. Only a caller whose role is at or above the environment's bypass role can make it (on /api/v1 the bypass is implicit); when the environment lets no role bypass, nobody can until an Owner changes its approval settings. */
+                409: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
                 /** @description A change reason is required: this change affects an environment that requires one (error code change_reason_required). Retry with the X-Intent-Reason header. */
                 422: {
                     headers: {
@@ -3344,6 +4277,18 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval, and a change request can't carry this kind of change. Only a caller whose role is at or above the environment's bypass role can make it (on /api/v1 the bypass is implicit); when the environment lets no role bypass, nobody can until an Owner changes its approval settings. */
+                409: {
                     headers: {
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
                         "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
@@ -3657,6 +4602,18 @@ export interface paths {
                         "application/json": components["schemas"]["PublicApiErrorEnvelope"];
                     };
                 };
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval. Propose it with POST /api/v1/orgs/{org}/projects/{project}/change-requests instead. A caller whose role is at or above the environment's bypass role is never stopped here: on /api/v1 the bypass is implicit. */
+                409: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
                 /** @description The resource changed since the If-Match ETag. */
                 412: {
                     headers: {
@@ -3828,6 +4785,18 @@ export interface paths {
                         "application/json": components["schemas"]["PublicApiErrorEnvelope"];
                     };
                 };
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval. Propose it with POST /api/v1/orgs/{org}/projects/{project}/change-requests instead. A caller whose role is at or above the environment's bypass role is never stopped here: on /api/v1 the bypass is implicit. */
+                409: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
                 /** @description Precondition Failed */
                 412: {
                     headers: {
@@ -3982,6 +4951,18 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval. Propose it with POST /api/v1/orgs/{org}/projects/{project}/change-requests instead. A caller whose role is at or above the environment's bypass role is never stopped here: on /api/v1 the bypass is implicit. */
+                409: {
                     headers: {
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
                         "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
@@ -4346,6 +5327,18 @@ export interface paths {
                         "application/json": components["schemas"]["PublicApiErrorEnvelope"];
                     };
                 };
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval. Propose it with POST /api/v1/orgs/{org}/projects/{project}/change-requests instead. A caller whose role is at or above the environment's bypass role is never stopped here: on /api/v1 the bypass is implicit. */
+                409: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
                 /** @description The resource changed since the If-Match ETag. */
                 412: {
                     headers: {
@@ -4506,6 +5499,18 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval. Propose it with POST /api/v1/orgs/{org}/projects/{project}/change-requests instead. A caller whose role is at or above the environment's bypass role is never stopped here: on /api/v1 the bypass is implicit. */
+                409: {
                     headers: {
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
                         "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
@@ -4756,6 +5761,18 @@ export interface paths {
                         "application/json": components["schemas"]["PublicApiErrorEnvelope"];
                     };
                 };
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval. Propose it with POST /api/v1/orgs/{org}/projects/{project}/change-requests instead. A caller whose role is at or above the environment's bypass role is never stopped here: on /api/v1 the bypass is implicit. */
+                409: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
                 /** @description The resource changed since the If-Match ETag. */
                 412: {
                     headers: {
@@ -4903,6 +5920,18 @@ export interface paths {
                         "application/json": components["schemas"]["PublicApiErrorEnvelope"];
                     };
                 };
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval. Propose it with POST /api/v1/orgs/{org}/projects/{project}/change-requests instead. A caller whose role is at or above the environment's bypass role is never stopped here: on /api/v1 the bypass is implicit. */
+                409: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
                 /** @description A change reason is required: this change affects an environment that requires one (error code change_reason_required). Retry with the X-Intent-Reason header. */
                 422: {
                     headers: {
@@ -5032,6 +6061,18 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval. Propose it with POST /api/v1/orgs/{org}/projects/{project}/change-requests instead. A caller whose role is at or above the environment's bypass role is never stopped here: on /api/v1 the bypass is implicit. */
+                409: {
                     headers: {
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
                         "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
@@ -5198,6 +6239,18 @@ export interface paths {
                         "application/json": components["schemas"]["PublicApiErrorEnvelope"];
                     };
                 };
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval, and a change request can't carry this kind of change. Only a caller whose role is at or above the environment's bypass role can make it (on /api/v1 the bypass is implicit); when the environment lets no role bypass, nobody can until an Owner changes its approval settings. */
+                409: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
                 /** @description The request body has no Content-Type, or one that isn't JSON (error code unsupported_media_type). Send it as application/json. */
                 415: {
                     headers: {
@@ -5349,6 +6402,18 @@ export interface paths {
                         "application/json": components["schemas"]["PublicApiErrorEnvelope"];
                     };
                 };
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval, and a change request can't carry this kind of change. Only a caller whose role is at or above the environment's bypass role can make it (on /api/v1 the bypass is implicit); when the environment lets no role bypass, nobody can until an Owner changes its approval settings. */
+                409: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
                 /** @description The request body has no Content-Type, or one that isn't JSON (error code unsupported_media_type). Send it as application/json. */
                 415: {
                     headers: {
@@ -5478,6 +6543,18 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval, and a change request can't carry this kind of change. Only a caller whose role is at or above the environment's bypass role can make it (on /api/v1 the bypass is implicit); when the environment lets no role bypass, nobody can until an Owner changes its approval settings. */
+                409: {
                     headers: {
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
                         "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
@@ -5919,6 +6996,18 @@ export interface paths {
                         "application/json": components["schemas"]["PublicApiErrorEnvelope"];
                     };
                 };
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval. Propose it with POST /api/v1/orgs/{org}/projects/{project}/change-requests instead. A caller whose role is at or above the environment's bypass role is never stopped here: on /api/v1 the bypass is implicit. */
+                409: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
                 /** @description Precondition Failed */
                 412: {
                     headers: {
@@ -6165,6 +7254,18 @@ export interface paths {
                         "application/json": components["schemas"]["PublicApiErrorEnvelope"];
                     };
                 };
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval, and a change request can't carry this kind of change. Only a caller whose role is at or above the environment's bypass role can make it (on /api/v1 the bypass is implicit); when the environment lets no role bypass, nobody can until an Owner changes its approval settings. */
+                409: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
                 /** @description The request body has no Content-Type, or one that isn't JSON (error code unsupported_media_type). Send it as application/json. */
                 415: {
                     headers: {
@@ -6383,6 +7484,18 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval, and a change request can't carry this kind of change. Only a caller whose role is at or above the environment's bypass role can make it (on /api/v1 the bypass is implicit); when the environment lets no role bypass, nobody can until an Owner changes its approval settings. */
+                409: {
                     headers: {
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
                         "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
@@ -7346,6 +8459,18 @@ export interface paths {
                         "application/json": components["schemas"]["PublicApiErrorEnvelope"];
                     };
                 };
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval, and a change request can't carry this kind of change. Only a caller whose role is at or above the environment's bypass role can make it (on /api/v1 the bypass is implicit); when the environment lets no role bypass, nobody can until an Owner changes its approval settings. */
+                409: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
                 /** @description A change reason is required: this change affects an environment that requires one (error code change_reason_required). Retry with the X-Intent-Reason header. */
                 422: {
                     headers: {
@@ -8215,7 +9340,7 @@ export interface paths {
                         "application/json": components["schemas"]["PublicApiErrorEnvelope"];
                     };
                 };
-                /** @description Conflict */
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval, and a change request can't carry this kind of change. Only a caller whose role is at or above the environment's bypass role can make it (on /api/v1 the bypass is implicit); when the environment lets no role bypass, nobody can until an Owner changes its approval settings. */
                 409: {
                     headers: {
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
@@ -8383,7 +9508,7 @@ export interface paths {
                         "application/json": components["schemas"]["PublicApiErrorEnvelope"];
                     };
                 };
-                /** @description Conflict */
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval, and a change request can't carry this kind of change. Only a caller whose role is at or above the environment's bypass role can make it (on /api/v1 the bypass is implicit); when the environment lets no role bypass, nobody can until an Owner changes its approval settings. */
                 409: {
                     headers: {
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
@@ -8703,7 +9828,7 @@ export interface paths {
                         "application/json": components["schemas"]["PublicApiErrorEnvelope"];
                     };
                 };
-                /** @description Conflict */
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval, and a change request can't carry this kind of change. Only a caller whose role is at or above the environment's bypass role can make it (on /api/v1 the bypass is implicit); when the environment lets no role bypass, nobody can until an Owner changes its approval settings. */
                 409: {
                     headers: {
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
@@ -8875,7 +10000,7 @@ export interface paths {
                         "application/json": components["schemas"]["PublicApiErrorEnvelope"];
                     };
                 };
-                /** @description Conflict */
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval, and a change request can't carry this kind of change. Only a caller whose role is at or above the environment's bypass role can make it (on /api/v1 the bypass is implicit); when the environment lets no role bypass, nobody can until an Owner changes its approval settings. */
                 409: {
                     headers: {
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
@@ -10051,6 +11176,18 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                        "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                        "X-RateLimit-Reset": components["headers"]["X-RateLimit-Reset"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicApiErrorEnvelope"];
+                    };
+                };
+                /** @description Approval required (error code approval_required): the change reaches an environment that requires approval. Propose it with POST /api/v1/orgs/{org}/projects/{project}/change-requests instead. A caller whose role is at or above the environment's bypass role is never stopped here: on /api/v1 the bypass is implicit. */
+                409: {
                     headers: {
                         "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
                         "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
@@ -11496,6 +12633,8 @@ export interface components {
                 [key: string]: components["schemas"]["ActionCapability"];
             };
         };
+        /** @enum {string} */
+        OrganizationRole: "Owner" | "Admin" | "Member" | "Viewer";
         /**
          * @description Public representation of a project, returned by `GET /api/v1/orgs/{org}/projects` (list),
          *     `GET .../projects/{project}` (detail), and the body of a successful create/update. Drops
@@ -11599,6 +12738,9 @@ export interface components {
          *     write, so a client can show when it ends and whether the caller may break it, without parsing `message`.
          *     `policy_violations` is present only on the `flag_policy_violation` error (#4641): every rule the flag broke,
          *     so a client can fix them all in one retry without parsing `message`.
+         *     `approval` is present only on the `approval_required` error: the environments that require approval and
+         *     whether a change request can carry the refused write (`can_propose`), so a client can tell proposing apart
+         *     from needing a role that may skip approval without parsing `message`.
          * @example {
          *       "error": "not_found",
          *       "message": "Flag 'new-checkout-flw' was not found in project 'checkout'.",
@@ -11630,6 +12772,16 @@ export interface components {
             plan_limit?: components["schemas"]["PublicPlanLimit"];
             change_freeze?: components["schemas"]["PublicChangeFreeze"];
             policy_violations?: components["schemas"]["PublicPolicyViolation"][] | null;
+            approval?: components["schemas"]["PublicApprovalRequired"];
+        };
+        /**
+         * @description The refusal behind an `approval_required` error (#1315): the `environment_keys` that require approval,
+         *     and whether a change request can carry the refused write (`can_propose`). When it can't, only someone whose
+         *     role may skip approval there can make the change, and `message` names that role.
+         */
+        PublicApprovalRequired: {
+            environment_keys: string[];
+            can_propose: boolean;
         };
         /**
          * @description The freeze behind a `change_frozen` error: `id` and `name` of the window, the environment's
@@ -11705,6 +12857,105 @@ export interface components {
             _actions?: {
                 [key: string]: components["schemas"]["ActionCapability"];
             };
+        };
+        /** @description Who did something to a change request. `email` and `name` are null once the account was deleted. */
+        PublicChangeRequestActor: {
+            /** Format: uuid */
+            userId: string;
+            email?: string | null;
+            name?: string | null;
+        };
+        /**
+         * @description A change request: a proposed change to a flag's configuration in one environment that requires approval
+         *     (`kind``flag`), or to a segment used where approval is required (`kind``segment`).
+         *
+         *     `status` is `pending`, `applied`, `declined` or `withdrawn`. `stale`,
+         *     `approvals`, `requiredApprovals` and `approved` are worked out at read time from the current
+         *     settings and roles: an approver who has since lost the role no longer counts. A segment request reaching several
+         *     protected environments is approved when each has its own required approvals from reviewers eligible there;
+         *     `approvals` and `requiredApprovals` then describe the environment furthest from its requirement. A flag request is `stale` when
+         *     its configuration moved past `baseVersion`, a segment its rules use had its conditions changed since the
+         *     proposal was written, or the proposal refers to a variation, segment or prerequisite (flag or expected variation)
+         *     that no longer exists; a segment request when the segment's conditions changed (a rename or description edit
+         *     alone doesn't stale it, and applying keeps whichever of those the proposal didn't change). It then can't be applied until the requester rebases it (a PATCH with a
+         *     new proposal), which starts a new `proposalRevision` and needs fresh approvals. `currentVersion` is the
+         *     target's latest version: for a flag, the newest `version` its versions list reports, 0 when that list is empty.
+         *     A flag request carries `flagKey`, `environmentKey` and `proposedFlag`; a segment request
+         *     `segmentKey` and `proposedSegment`. A key is null when its target no longer exists. The single-request
+         *     read also fills `currentFlag`/`currentSegment`, what the target holds now, the other side of the diff;
+         *     a list leaves them null.
+         */
+        PublicChangeRequestResponse: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /** Format: uuid */
+            flagId?: string | null;
+            flagKey?: string | null;
+            /** Format: uuid */
+            environmentId?: string | null;
+            environmentKey?: string | null;
+            /** Format: uuid */
+            segmentId?: string | null;
+            segmentKey?: string | null;
+            title: string;
+            description?: string | null;
+            changeReason?: string | null;
+            status: string;
+            stale: boolean;
+            /** Format: int32 */
+            approvals: number;
+            /** Format: int32 */
+            requiredApprovals: number;
+            approved: boolean;
+            requestedBy: components["schemas"]["PublicChangeRequestActor"];
+            reviews: components["schemas"]["PublicChangeRequestReview"][];
+            /** Format: int32 */
+            baseVersion: number;
+            /** Format: int32 */
+            currentVersion?: number | null;
+            /** Format: int32 */
+            proposalRevision: number;
+            proposedFlag?: components["schemas"]["PublicEnvironmentSnapshot"];
+            proposedSegment?: components["schemas"]["PublicSegmentProposal"];
+            currentFlag?: components["schemas"]["PublicEnvironmentSnapshot"];
+            currentSegment?: components["schemas"]["PublicSegmentProposal"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            closedAt?: string | null;
+            /** Format: date-time */
+            appliedAt?: string | null;
+        };
+        /**
+         * @description A page of results plus an opaque cursor for the next page, or null when this is the last
+         *     page. Wire keys are frozen: `items` (already lowercase under the camelCase policy) and
+         *     `next_cursor` (pinned explicitly — the policy alone would emit `nextCursor`).
+         */
+        PublicChangeRequestResponsePagedResult: {
+            items: components["schemas"]["PublicChangeRequestResponse"][];
+            next_cursor?: string | null;
+            /** @description Capability hints: which operations the authenticated caller may perform on this resource, each with allowed + optional reason. Computed from the caller's role and the resource's state. Injected at runtime; safe to ignore. Present only on top-level resource responses — nested occurrences (e.g. a rule inside a targeting-config response) do not carry it. */
+            _actions?: {
+                [key: string]: components["schemas"]["ActionCapability"];
+            };
+        };
+        /**
+         * @description One review. `decision` is `approve` or `decline`. `proposalRevision` is the revision it was given
+         *     on: only reviews of the request's current `proposalRevision` count towards its approvals.
+         */
+        PublicChangeRequestReview: {
+            /** Format: uuid */
+            id: string;
+            reviewer: components["schemas"]["PublicChangeRequestActor"];
+            decision: string;
+            comment?: string | null;
+            /** Format: date-time */
+            reviewedAt: string;
+            /** Format: int32 */
+            proposalRevision: number;
         };
         /** @description Request-side condition group, symmetric with PublicConditionGroupResponse. */
         PublicConditionGroupRequest: {
@@ -11825,6 +13076,30 @@ export interface components {
             scheduledChangePolicy?: "Hold" | "Fail" | null;
         };
         /**
+         * @description Opens a change request. `kind` is `flag` or `segment`.
+         *     <list type="bullet"><item>`flag`: `flagKey`, `environmentKey` (an environment that requires approval) and
+         *     `flagProposal`, the whole configuration proposed for it.</item><item>`segment`: `segmentKey` and `segmentProposal`, the name, description and full condition set
+         *     proposed for a segment used where approval is required.</item></list>
+         *     Keys may also be ids. `baseVersion` is the version you wrote the proposal against: for a flag, the newest
+         *     `version` in `GET .../flags/{flag}/environments/{environment}/versions` (0 when that list is empty, as it
+         *     is for an environment where the flag has no configuration yet); for a segment, the segment's `version`. One
+         *     that isn't the target's latest is refused with 409 `change_request_stale`, whose message names the current
+         *     version, and nothing is created: read the target again. Send the reason in the `X-Intent-Reason` header; it is required when the environment requires one, and recorded when the request is
+         *     applied. A target that needs no approval is refused with 409 `approval_not_required`: make the change directly.
+         */
+        PublicCreateChangeRequestRequest: {
+            kind: string;
+            flagKey?: string | null;
+            environmentKey?: string | null;
+            segmentKey?: string | null;
+            flagProposal?: components["schemas"]["PublicFlagProposal"];
+            segmentProposal?: components["schemas"]["PublicSegmentProposal"];
+            /** Format: int32 */
+            baseVersion: number | null;
+            title: string;
+            description?: string | null;
+        };
+        /**
          * @description Request body for `POST /api/v1/orgs/{org}/projects/{project}/environments`. Named
          *     distinctly from the dashboard's own `CreateEnvironmentRequest`
          *     — both controllers share one Swagger document (see `Program.cs`'s `AddSwaggerGen``DocInclusionPredicate` override), and Swashbuckle's default schemaId is the bare type
@@ -11853,6 +13128,17 @@ export interface components {
             requireChangeReason?: boolean | null;
             /** @description Ask dashboard users to type the environment key before a change lands. Dashboard only; not enforced by the API. */
             requireConfirmation?: boolean | null;
+            /** @description Changes to flags in this environment go through a change request that needs approval. Business plan and above. Omit on update to leave unchanged. Turning it off needs an Owner and an X-Intent-Reason. Arming or tightening needs Admin or above. */
+            requireApproval?: boolean | null;
+            /**
+             * Format: int32
+             * @description Approvals a change request needs before it can be applied (1-5). Omit to leave unchanged. Lowering it needs an Owner and an X-Intent-Reason. Arming or tightening needs Admin or above.
+             */
+            requiredApprovals?: number | null;
+            minApproverRole?: components["schemas"]["OrganizationRole"];
+            minBypassRole?: components["schemas"]["OrganizationRole"];
+            /** @description Set true to let nobody bypass approval (omitting MinBypassRole means unchanged). Cannot be combined with MinBypassRole. Arming or tightening needs Admin or above. */
+            clearMinBypassRole?: boolean;
         };
         /**
          * @description Request body for `POST /api/v1/orgs/{org}/projects/{project}/flags`. Named distinctly
@@ -12153,7 +13439,11 @@ export interface components {
          *       "color": "#16A34A",
          *       "sortOrder": 2,
          *       "requireChangeReason": false,
-         *       "requireConfirmation": false
+         *       "requireConfirmation": false,
+         *       "requireApproval": true,
+         *       "requiredApprovals": 1,
+         *       "minApproverRole": "Admin",
+         *       "minBypassRole": "Owner"
          *     }
          */
         PublicEnvironmentResponse: {
@@ -12177,6 +13467,15 @@ export interface components {
             requireChangeReason: boolean;
             /** @description Ask dashboard users to type the environment key before a change lands. Dashboard only; not enforced by the API. */
             requireConfirmation: boolean;
+            /** @description Changes to flags in this environment go through a change request that needs approval. Business plan and above. */
+            requireApproval: boolean;
+            /**
+             * Format: int32
+             * @description Approvals a change request needs before it can be applied (1-5).
+             */
+            requiredApprovals: number;
+            minApproverRole: components["schemas"]["OrganizationRole"];
+            minBypassRole?: components["schemas"]["OrganizationRole"];
             /** @description Capability hints: which operations the authenticated caller may perform on this resource, each with allowed + optional reason. Computed from the caller's role and the resource's state. Injected at runtime; safe to ignore. Present only on top-level resource responses — nested occurrences (e.g. a rule inside a targeting-config response) do not carry it. */
             _actions?: {
                 [key: string]: components["schemas"]["ActionCapability"];
@@ -12567,6 +13866,25 @@ export interface components {
             allowedTags?: string[] | null;
         };
         /**
+         * @description A flag's whole proposed configuration in one environment: what the environment serves once the request is applied.
+         *     Anything left out is proposed empty, not kept: send the rules and prerequisites to keep. `isEnabled` is
+         *     required. Variations are named by key (or id): `defaultVariation` is required, and
+         *     `fallthroughRolloutVariation` with `fallthroughRolloutPercentage` roll the default rule out to it
+         *     (hashing on `fallthroughBucketBy`, default `user_id`). `strategy` defaults to
+         *     `SingleVariation`. Prerequisites name the other flag by key.
+         */
+        PublicFlagProposal: {
+            isEnabled: boolean | null;
+            defaultVariation: string;
+            strategy?: string | null;
+            fallthroughRolloutVariation?: string | null;
+            /** Format: int32 */
+            fallthroughRolloutPercentage?: number | null;
+            fallthroughBucketBy?: string | null;
+            rules?: components["schemas"]["PublicProposedRule"][] | null;
+            prerequisites?: components["schemas"]["PublicPrerequisiteDto"][] | null;
+        };
+        /**
          * @description One dead flag the Featureflip Flag Cleanup Action should remove, returned by
          *     `GET .../flags/removal-candidates`. `Treatment` is the kill decision: true → keep the
          *     flag's on-branch, false → keep the off-branch. `Status` is the flag's staleness tier
@@ -12730,6 +14048,9 @@ export interface components {
             /** Format: int32 */
             restoredFromVersion?: number | null;
             isBaseline: boolean;
+            approvalMode?: string | null;
+            /** Format: uuid */
+            changeRequestId?: string | null;
             config: components["schemas"]["PublicEnvironmentSnapshot"];
         };
         /**
@@ -12753,6 +14074,8 @@ export interface components {
          * @description One entry in a flag environment's version history. `source` is lowercase: `dashboard`, `api`,
          *     `mcp`, `schedule` and so on. `userName`/`userEmail` are as captured with the version;
          *     `systemActor` names a non-user author instead. `restoredFromVersion` is set on a restore.
+         *     `approvalMode` says how a version in an environment that requires approval got past it: `bypassed`,
+         *     `change_request` (`changeRequestId` names the request) or `pass_through`; null otherwise.
          */
         PublicFlagVersionSummary: {
             /** Format: int32 */
@@ -12771,6 +14094,9 @@ export interface components {
             /** Format: int32 */
             restoredFromVersion?: number | null;
             isBaseline: boolean;
+            approvalMode?: string | null;
+            /** Format: uuid */
+            changeRequestId?: string | null;
         };
         /**
          * @description A page of results plus an opaque cursor for the next page, or null when this is the last
@@ -12864,6 +14190,20 @@ export interface components {
             expectedVariationKey: string;
         };
         /**
+         * @description One targeting rule of a proposed flag configuration, in evaluation order. `variation` and `segment` name
+         *     the flag's variation and the project's segment by key (or id). Condition operators are those of the targeting
+         *     endpoints. `bucketBy` is the attribute a rollout hashes on (default `user_id`).
+         */
+        PublicProposedRule: {
+            description?: string | null;
+            variation: string;
+            segment?: string | null;
+            /** Format: int32 */
+            rolloutPercentage?: number | null;
+            bucketBy?: string | null;
+            conditionGroups?: components["schemas"]["PublicConditionGroupRequest"][] | null;
+        };
+        /**
          * @description Request body for `PUT .../targeting` — a declarative full replace of the environment's
          *     ordered targeting rule set. Rules are applied in array order (index = priority, so the array
          *     order IS the evaluation order). Rules is nullable so that an OMITTED `rules`
@@ -12924,6 +14264,33 @@ export interface components {
             warnings: components["schemas"]["PublicCopyWarning"][];
             /** Format: int32 */
             newVersion?: number | null;
+        };
+        /**
+         * @description Approves or declines the request's current revision. `decision` is `approve` or `decline`; a decline
+         *     closes the request. `proposalRevision` is the revision you reviewed (the request's `proposalRevision` when
+         *     you loaded it): if the requester has revised since, the review is refused with 409 `change_request_stale`, so
+         *     reload and review the current one. The requester can't review their own request.
+         */
+        PublicReviewChangeRequestRequest: {
+            decision: string;
+            /** Format: int32 */
+            proposalRevision: number | null;
+            comment?: string | null;
+        };
+        /**
+         * @description The requester edits a pending change request. A new proposal (the one matching the request's kind) rebases it onto
+         *     the target's current version, which is how a stale request becomes applicable again. A proposal needs
+         *     `baseVersion`, read as at create (the request's `currentVersion` is the same number); one that isn't the
+         *     target's latest is refused with 409 `change_request_stale`. Without a proposal it is ignored. Any edit starts a new
+         *     `proposalRevision`, so earlier approvals stop counting. A field left out is unchanged.
+         */
+        PublicReviseChangeRequestRequest: {
+            flagProposal?: components["schemas"]["PublicFlagProposal"];
+            segmentProposal?: components["schemas"]["PublicSegmentProposal"];
+            /** Format: int32 */
+            baseVersion?: number | null;
+            title?: string | null;
+            description?: string | null;
         };
         /** @description A percentage-rollout rule's configured split beside a sample-ratio check of what it served. */
         PublicRolloutCheck: {
@@ -13091,8 +14458,18 @@ export interface components {
             negate?: boolean;
         };
         /**
+         * @description A segment as a change request proposes it, or as it is now: name, description and the full set of conditions the
+         *     apply replaces the segment's with.
+         */
+        PublicSegmentProposal: {
+            name: string;
+            description?: string | null;
+            conditions?: components["schemas"]["PublicSegmentConditionDto"][] | null;
+        };
+        /**
          * @description Public representation of a user segment, returned by `GET .../segments`,
-         *     `GET .../segments/{segment}`, and the body of a successful create.
+         *     `GET .../segments/{segment}`, and the body of a successful create. `version` moves on every edit of the
+         *     name, description or conditions: it is the `baseVersion` a segment change request is written against.
          * @example {
          *       "id": "0197b6a1-3c4d-7e5f-8a6b-7c8d9e0f1a2b",
          *       "key": "beta-testers",
@@ -13109,7 +14486,8 @@ export interface components {
          *         }
          *       ],
          *       "createdAt": "2026-06-01T12:00:00Z",
-         *       "updatedAt": "2026-06-15T08:30:00Z"
+         *       "updatedAt": "2026-06-15T08:30:00Z",
+         *       "version": 3
          *     }
          */
         PublicSegmentResponse: {
@@ -13123,6 +14501,8 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+            /** Format: int32 */
+            version: number;
             /** @description Capability hints: which operations the authenticated caller may perform on this resource, each with allowed + optional reason. Computed from the caller's role and the resource's state. Injected at runtime; safe to ignore. Present only on top-level resource responses — nested occurrences (e.g. a rule inside a targeting-config response) do not carry it. */
             _actions?: {
                 [key: string]: components["schemas"]["ActionCapability"];
@@ -13359,6 +14739,17 @@ export interface components {
             requireChangeReason?: boolean | null;
             /** @description Ask dashboard users to type the environment key before a change lands. Dashboard only; not enforced by the API. Omit on update to leave unchanged. Turning it off needs Admin or Owner and an X-Intent-Reason. */
             requireConfirmation?: boolean | null;
+            /** @description Changes to flags in this environment go through a change request that needs approval. Business plan and above. Omit on update to leave unchanged. Turning it off needs an Owner and an X-Intent-Reason. Arming or tightening needs Admin or above. */
+            requireApproval?: boolean | null;
+            /**
+             * Format: int32
+             * @description Approvals a change request needs before it can be applied (1-5). Omit to leave unchanged. Lowering it needs an Owner and an X-Intent-Reason. Arming or tightening needs Admin or above.
+             */
+            requiredApprovals?: number | null;
+            minApproverRole?: components["schemas"]["OrganizationRole"];
+            minBypassRole?: components["schemas"]["OrganizationRole"];
+            /** @description Set true to let nobody bypass approval (omitting MinBypassRole means unchanged). Cannot be combined with MinBypassRole. Arming or tightening needs Admin or above. */
+            clearMinBypassRole?: boolean;
         };
         /**
          * @description Request body for `PUT /api/v1/orgs/{org}/projects/{project}/flags/{flag}`. See

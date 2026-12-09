@@ -18,6 +18,10 @@ export function okJson(data: unknown): ToolResult {
 export interface ErrorOptions {
   /** Replaces the generic 412 advice (ifMatch / re-read) for tools whose precondition is not an ifMatch. */
   preconditionFailedHint?: string;
+  /** Replaces the generic 404 note for tools whose routes can be missing for a reason of their own. */
+  notFoundHint?: string;
+  /** A recovery line per error code, appended when the API answers with that code. */
+  hints?: Partial<Record<string, string>>;
 }
 
 export function errorResult(err: unknown, options: ErrorOptions = {}): ToolResult {
@@ -31,10 +35,7 @@ export function errorResult(err: unknown, options: ErrorOptions = {}): ToolResul
     }
     if (e.retry_after != null) lines.push(`Rate limited — retry after ${e.retry_after}s.`);
     if (err.status === 404) {
-      lines.push(
-        'Note: 404 can also mean the public Management API is not enabled for this organization yet, ' +
-          'or a service token does not include this project.',
-      );
+      lines.push(options.notFoundHint ?? 'Note: 404 can also mean a service token does not include this project.');
     }
     if (err.status === 412) {
       lines.push(
@@ -61,6 +62,26 @@ export function errorResult(err: unknown, options: ErrorOptions = {}): ToolResul
       lines.push('Policy violations (fix these fields, then retry):');
       for (const v of e.policy_violations) lines.push(`- ${v.rule} (${v.field}): ${v.message}`);
     }
+    if (e.error === 'approval_required' && e.approval) {
+      const keys = e.approval.environment_keys.join(', ');
+      // A refusal no change request can get past must never point at one (#6495). Who, if anyone, may make it
+      // varies (a bypass role, nobody, no role at all for an Enable trigger), so the line defers to the message.
+      // can_propose describes the write, not the caller: a service token can't open a change request (#6611).
+      lines.push(
+        !e.approval.can_propose
+          ? `A change request can't carry this change. The message above says who can make it in ${keys}, or what ` +
+              "has to change first; an Owner can change the environment's approval settings."
+          : err.serviceToken
+            ? `A change request could carry this change in ${keys}, but this server uses a service token (ffs_), ` +
+              "which can't open one. Configure a personal access token (ffp_) to propose it with propose_flag_change, " +
+              'or ask someone who has one.'
+            : `Propose it instead: propose_flag_change for a flag's configuration in ${keys} (propose_segment_change ` +
+              'for a segment edit). Eligible reviewers approve it with review_change_request, then ' +
+              'apply_change_request makes it live.',
+      );
+    }
+    const hint = options.hints?.[e.error];
+    if (hint) lines.push(hint);
     if (e.docs_url) lines.push(`Docs: ${e.docs_url}`);
     return { content: [{ type: 'text', text: lines.join('\n') }], isError: true };
   }
@@ -68,10 +89,10 @@ export function errorResult(err: unknown, options: ErrorOptions = {}): ToolResul
   return { content: [{ type: 'text', text: `Error: ${message}` }], isError: true };
 }
 
-export async function run(fn: () => Promise<ToolResult>): Promise<ToolResult> {
+export async function run(fn: () => Promise<ToolResult>, options?: ErrorOptions): Promise<ToolResult> {
   try {
     return await fn();
   } catch (err) {
-    return errorResult(err);
+    return errorResult(err, options);
   }
 }

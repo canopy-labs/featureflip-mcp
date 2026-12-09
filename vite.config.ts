@@ -26,5 +26,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    // Tests that take under 1 s alone took 5-9 s on a busy CI node, past the 5 s default.
+    testTimeout: 30_000,
   },
 });

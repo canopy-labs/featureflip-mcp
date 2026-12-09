@@ -34,6 +34,7 @@ describe('full tool surface', () => {
         'list_projects', 'list_environments', 'list_sdk_keys', 'list_segments', 'get_segment',
         'list_flags', 'get_flag', 'flag_status', 'flag_evaluations', 'compare_environments', 'get_targeting', 'find_stale_flags', 'list_removal_candidates',
         'list_webhooks', 'list_webhook_deliveries', 'list_flag_triggers', 'list_rollout_ramps', 'list_change_freezes', 'list_flag_versions', 'get_flag_policy',
+        'list_change_requests', 'get_change_request',
       ].sort(),
     );
     const destructive = tools.filter((t) => t.annotations?.destructiveHint).map((t) => t.name).sort();
@@ -64,6 +65,8 @@ describe('full tool surface', () => {
         'manage_rollout_ramp',
         // Changing or deleting a segment changes who every rule referencing it serves.
         'manage_segment',
+        // Applying a change request replaces a flag's or segment's live configuration.
+        'apply_change_request',
       ].sort(),
     );
     // The writes that cannot change what any caller is served: pinned so a future
@@ -81,6 +84,10 @@ describe('full tool surface', () => {
         'deliver_webhook',
         // The default lifetime is advisory like expiry: it decides what is reported as expired.
         'set_default_flag_lifetime',
+        // Opens or revises a change request; nothing is served differently until apply_change_request.
+        'propose_flag_change', 'propose_segment_change',
+        // A review records a decision and a withdrawal closes a request; neither changes what is served.
+        'review_change_request', 'withdraw_change_request',
       ].sort(),
     );
   });

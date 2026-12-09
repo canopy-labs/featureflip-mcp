@@ -53,6 +53,99 @@ describe('errorResult', () => {
     expect(t).not.toContain('freeze_override: true');
   });
 
+  const approvalRequired = (message: string, approval?: { environment_keys: string[]; can_propose: boolean }) =>
+    errorResult(new ApiError(409, { error: 'approval_required', message, ...(approval ? { approval } : {}) }))
+      .content[0].text;
+
+  it('approval_required that can be proposed points at propose_flag_change and the review/apply path', () => {
+    const t = approvalRequired(
+      "Changes to 'production' need an approved change request. Propose one with POST /api/v1/orgs/acme/projects/web/change-requests.",
+      { environment_keys: ['production'], can_propose: true },
+    );
+    expect(t).toContain("Changes to 'production' need an approved change request.");
+    expect(t).toContain('propose_flag_change');
+    expect(t).toContain('propose_segment_change');
+    expect(t).toContain('review_change_request');
+    expect(t).toContain('apply_change_request');
+    expect(t).toContain('in production');
+  });
+
+  it('approval_required for a service token says it needs a personal access token, not propose_flag_change (#6611)', () => {
+    const t = errorResult(
+      new ApiError(
+        409,
+        {
+          error: 'approval_required',
+          message: "Changes to 'production' need an approved change request.",
+          approval: { environment_keys: ['production'], can_propose: true },
+        },
+        true,
+      ),
+    ).content[0].text;
+    expect(t).toContain('service token (ffs_)');
+    expect(t).toContain('personal access token (ffp_)');
+    expect(t).not.toContain('Propose it instead');
+    expect(t).not.toContain('review_change_request');
+  });
+
+  it('approval_required that cannot be proposed never mentions change requests', () => {
+    const t = approvalRequired(
+      "Changes to 'production' need approval, and a change request can't carry this kind of change. It needs a role that can skip approval there: Admin or Owner.",
+      { environment_keys: ['production', 'staging'], can_propose: false },
+    );
+    expect(t).toContain('who can make it in production, staging');
+    expect(t).not.toContain('propose_flag_change');
+    expect(t).not.toContain('propose_segment_change');
+    expect(t).not.toContain('change_request');
+  });
+
+  it.each([
+    [
+      'BypassOnly with no role that may skip approval',
+      "Changes to 'production' need approval, and a change request can't carry this kind of change. Nobody can make it while approval is required there, because no role may skip approval. An Owner can change the environment's approval settings.",
+    ],
+    [
+      'an Enable trigger',
+      "An Enable trigger can't turn the flag on in 'production': changes there need approval, which a trigger can't give or skip, so every firing would be refused.",
+    ],
+  ])('approval_required that cannot be proposed (%s) defers to the message instead of promising a role', (_, message) => {
+    const t = approvalRequired(message, { environment_keys: ['production'], can_propose: false });
+    expect(t).toContain(message);
+    expect(t).not.toContain('names the role');
+    expect(t).not.toContain('ask them');
+    expect(t).toContain('The message above says');
+  });
+
+  it('approval_required from an older server (no approval slot) keeps the message and adds no route hint', () => {
+    const t = approvalRequired("Changes to 'production' need approval.");
+    expect(t).toContain("Changes to 'production' need approval.");
+    expect(t).not.toContain('propose_');
+    expect(t).not.toContain('skip approval');
+  });
+
+  const err409 = (code: string) =>
+    new ApiError(409, { error: code, message: 'Refused.', docs_url: `https://featureflip.io/docs/management-api/errors/${code}` });
+
+  it('hints option appends the line for the matching code only, before Docs', () => {
+    const t = errorResult(err409('change_request_stale'), {
+      hints: { change_request_stale: 'HINT-A', change_request_closed: 'HINT-B' },
+    }).content[0].text;
+    expect(t).toContain('HINT-A');
+    expect(t).not.toContain('HINT-B');
+    expect(t.indexOf('HINT-A')).toBeLessThan(t.indexOf('Docs:'));
+  });
+
+  it('run passes its options to errorResult', async () => {
+    const result = await run(
+      async () => {
+        throw err409('change_request_closed');
+      },
+      { hints: { change_request_closed: 'HINT-C' } },
+    );
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain('HINT-C');
+  });
+
   it('renders envelope details including hints', () => {
     const err = new ApiError(404, {
       error: 'not_found',
@@ -68,7 +161,14 @@ describe('errorResult', () => {
     expect(text).toContain('not_found');
     expect(text).toContain('Did you mean: checkout');
     expect(text).toContain('GET /api/v1/orgs/acme/projects/web/flags');
-    expect(text).toContain('public Management API is not enabled'); // 404 hint
+    expect(text).toContain('a service token does not include this project'); // 404 hint
+    expect(text).not.toContain('public Management API'); // /api/v1 is GA: no such gate any more (#6598)
+  });
+
+  it('lets a tool replace the generic 404 note', () => {
+    const r = errorResult(new ApiError(404, { error: 'not_found', message: 'Not found' }), { notFoundHint: 'NF-HINT' });
+    expect(r.content[0].text).toContain('NF-HINT');
+    expect(r.content[0].text).not.toContain('a service token does not include this project');
   });
 
   it('renders rate-limit retry hint', () => {

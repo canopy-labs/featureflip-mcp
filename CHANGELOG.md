@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.14.0 — 2026-12-09
+
+### Added
+
+- Change requests for environments that require approval. `propose_flag_change` opens one for a flag in one environment, and `propose_segment_change` does the same for a segment a rule there depends on. Each starts from the live configuration and changes only the fields you pass, which for a flag are its on/off state, default variation, rules and prerequisites, and for a segment its name, description and conditions. To revise one of your own open requests, pass its id as `change_request`. Revising clears its approvals. If the target changed after the request was opened, the tool also rebases it onto the current version, and that's how a stale request becomes applicable again. Changes made in the meantime are kept, and any part that both sides changed has to be passed again. `list_change_requests` and `get_change_request` read requests. `review_change_request` approves or declines the revision you read, `apply_change_request` makes an approved request live, and `withdraw_change_request` closes one. Reading works with any token. The five tools that write need a personal one (`ffp_`), since service tokens can't open, review or apply change requests. (#1315)
+- `manage_environment` sets an environment's approval settings. `require_approval` turns approval on or off, `required_approvals` takes 1 to 5, `min_approver_role` is the lowest role that may approve, and `min_bypass_role` is the lowest role that may still write directly. Pass `nobody` there to let no one skip approval. On update, a setting you leave out keeps its current value. Turning approval on or tightening it needs an Admin or Owner token. Loosening it needs an Owner token and a `reason`. (#1315)
+
+### Changed
+
+- A 404 no longer suggests the public Management API might be off for the organization: it's generally available, so the note only says a service token may not include the project. On the change request tools the note says what a 404 usually means there instead: change requests aren't available to the organization, because approval workflows aren't enabled for it and no environment requires approval. (#6598)
+- An `approval_required` refusal now tells the agent what to do next. When a change request can carry the change, the error names `propose_flag_change` and the review and apply steps after it. If none can, it says the change needs someone whose role may skip approval and leaves change requests out of it. When the server runs with a service token (`ffs_`), which can't open a change request, it says a personal access token (`ffp_`) is needed instead of pointing at `propose_flag_change`. (#1315, #6611)
+
 ## 0.13.1 — 2026-12-04
 
 ### Fixed

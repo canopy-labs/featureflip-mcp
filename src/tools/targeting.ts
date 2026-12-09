@@ -16,7 +16,7 @@ const conditionSchema = z.object({
   negate: z.boolean().optional().default(false),
 });
 
-const ruleSchema = z.object({
+export const ruleSchema = z.object({
   description: z.string().optional(),
   variationId: z.string().optional().describe('Variation served when the rule matches'),
   rolloutPercentage: z.number().int().min(0).max(100).optional().describe('Percentage rollout for this rule'),

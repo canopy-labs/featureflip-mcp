@@ -49,6 +49,73 @@ describe('manage_environment', () => {
     expect(calls).toHaveLength(0);
   });
 
+  it('create maps the approval settings onto the request body', async () => {
+    const { api, calls } = mockApi([{ method: 'POST', path: ENVS, status: 201, json: { id: 'e1' } }]);
+    const client = await connectClient({ api, org: ORG });
+    await client.callTool({
+      name: 'manage_environment',
+      arguments: {
+        action: 'create', project: 'web', key: 'prod', name: 'Production',
+        require_approval: true, required_approvals: 2, min_approver_role: 'Admin', min_bypass_role: 'Owner',
+      },
+    });
+    expect(calls[0].body).toEqual({
+      key: 'prod', name: 'Production',
+      requireApproval: true, requiredApprovals: 2, minApproverRole: 'Admin', minBypassRole: 'Owner',
+    });
+  });
+
+  it("min_bypass_role 'nobody' clears the bypass role instead of sending one", async () => {
+    const { api, calls } = mockApi([
+      { method: 'GET', path: `${ENVS}/prod`, json: { name: 'P', color: null, sortOrder: 1 }, headers: { ETag: '"e1"' } },
+      { method: 'PUT', path: `${ENVS}/prod`, status: 204 },
+    ]);
+    const client = await connectClient({ api, org: ORG });
+    const r = await client.callTool({
+      name: 'manage_environment',
+      arguments: { action: 'update', project: 'web', environment: 'prod', min_bypass_role: 'nobody' },
+    });
+    const body = calls[1].body as Record<string, unknown>;
+    expect(body.clearMinBypassRole).toBe(true);
+    expect('minBypassRole' in body).toBe(false);
+    expect(r.isError).toBeFalsy();
+    expect(JSON.parse(text(r))).toMatchObject({ environment: 'prod', updated: true, clearMinBypassRole: true });
+  });
+
+  it('update sends only the approval settings it was given and echoes them', async () => {
+    const { api, calls } = mockApi([
+      { method: 'GET', path: `${ENVS}/prod`, json: { name: 'P', color: null, sortOrder: 1, requireApproval: false }, headers: { ETag: '"e1"' } },
+      { method: 'PUT', path: `${ENVS}/prod`, status: 204 },
+    ]);
+    const client = await connectClient({ api, org: ORG });
+    const r = await client.callTool({
+      name: 'manage_environment',
+      arguments: { action: 'update', project: 'web', environment: 'prod', require_approval: true, required_approvals: 3 },
+    });
+    expect(calls[1].body).toEqual({ name: 'P', color: null, sortOrder: 1, requireApproval: true, requiredApprovals: 3 });
+    expect(r.isError).toBeFalsy();
+    expect(JSON.parse(text(r))).toMatchObject({ requireApproval: true, requiredApprovals: 3 });
+  });
+
+  it('out-of-range approval settings are refused without calling the API', async () => {
+    const { api, calls } = mockApi([]);
+    const client = await connectClient({ api, org: ORG });
+    for (const extra of [
+      { required_approvals: 0 },
+      { required_approvals: 6 },
+      { required_approvals: 1.5 },
+      { min_approver_role: 'Viewer' },
+      { min_bypass_role: 'Member' },
+    ]) {
+      const call = client.callTool({
+        name: 'manage_environment',
+        arguments: { action: 'update', project: 'web', environment: 'prod', ...extra },
+      });
+      expect(await refused(call), JSON.stringify(extra)).toBe(true);
+    }
+    expect(calls).toHaveLength(0);
+  });
+
   it('missing per-action arguments fail without calling the API', async () => {
     const { api, calls } = mockApi([]);
     const client = await connectClient({ api, org: ORG });

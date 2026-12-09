@@ -7,6 +7,19 @@ import { apiOutput, apiOutputWith, endpoint, nullable, oneOfOutputs, shape } fro
 import { etagOutput, ifMatchParam, withEtag, writtenEtagOutput } from './etag.js';
 import { pagination, projectParam, reasonParam, freezeOverrideParam, freezeOverrideError } from './params.js';
 
+export const segmentCondition = z.object({
+  attribute: z.string().describe('Context attribute name, e.g. plan, country, user_id'),
+  operator: z
+    .string()
+    .describe(
+      'Case-sensitive: Equals, NotEquals, Contains, NotContains, GreaterThan, LessThan, GreaterThanOrEqual, ' +
+        'LessThanOrEqual, In, NotIn, MatchesRegex, StartsWith, EndsWith, Before, After, SemverEquals, ' +
+        'SemverGreaterThan, SemverGreaterThanOrEqual, SemverLessThan, SemverLessThanOrEqual',
+    ),
+  values: z.array(z.string()).describe('Values compared against the attribute'),
+  negate: z.boolean().optional().default(false).describe('Invert the match'),
+});
+
 export function registerSegmentTools(server: McpServer, ctx: ToolContext): void {
   server.registerTool(
     'list_segments',
@@ -58,18 +71,6 @@ export function registerSegmentTools(server: McpServer, ctx: ToolContext): void 
       ),
   );
 
-  const segmentCondition = z.object({
-    attribute: z.string().describe('Context attribute name, e.g. plan, country, user_id'),
-    operator: z
-      .string()
-      .describe(
-        'Case-sensitive: Equals, NotEquals, Contains, NotContains, GreaterThan, LessThan, GreaterThanOrEqual, ' +
-          'LessThanOrEqual, In, NotIn, MatchesRegex, StartsWith, EndsWith, Before, After, SemverEquals, ' +
-          'SemverGreaterThan, SemverGreaterThanOrEqual, SemverLessThan, SemverLessThanOrEqual',
-      ),
-    values: z.array(z.string()).describe('Values compared against the attribute'),
-    negate: z.boolean().optional().default(false).describe('Invert the match'),
-  });
   type Condition = { attribute: string | null; operator: string | null; values: string[] | null; negate: boolean };
   // The GET body carries ids and _actions the PUT does not take; send only the request shape.
   const plain = (c: Condition) => ({ attribute: c.attribute, operator: c.operator, values: c.values, negate: c.negate });

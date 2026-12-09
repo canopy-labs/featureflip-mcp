@@ -91,6 +91,17 @@ describe('FeatureflipApi.request', () => {
     expect((err as ApiError).envelope).toEqual(envelope);
   });
 
+  it.each([
+    ['ffs_abc', true],
+    ['ffp_abc', false],
+  ])('marks an error answered to token %s as a service token: %s (#6611)', async (token, serviceToken) => {
+    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse(409, { error: 'approval_required', message: 'm' }));
+    const api = new FeatureflipApi({ token, baseUrl: 'https://api.test', fetchImpl });
+
+    const err = await api.request('PUT', '/api/v1/orgs/a/projects/p/flags/x', { body: {} }).catch((e: unknown) => e);
+    expect((err as ApiError).serviceToken).toBe(serviceToken);
+  });
+
   it('synthesizes an envelope for non-JSON error bodies', async () => {
     const fetchImpl = vi.fn(async () => new Response('<html>bad gateway</html>', { status: 502 }));
     const api = new FeatureflipApi({ token: 't', baseUrl: 'https://api.test', fetchImpl, sleep: noSleep });

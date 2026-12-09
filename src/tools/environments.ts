@@ -40,8 +40,13 @@ export function registerEnvironmentTools(server: McpServer, ctx: ToolContext): v
         'name; action=update needs environment and changes only the fields you pass. The key is immutable. ' +
         'Environments cannot be deleted from here. require_change_reason makes every write to the environment need a ' +
         'reason, and require_confirmation makes the dashboard ask for confirmation first; omit either on update to ' +
-        'leave it unchanged. Turning either off needs an Admin or Owner token and a reason. A new environment needs an SDK key before apps can use it ' +
-        '(manage_sdk_key).',
+        'leave it unchanged. Turning either off needs an Admin or Owner token and a reason. ' +
+        'require_approval (Business plan and above) routes every flag change in the environment through a change request ' +
+        '(propose_flag_change) that needs required_approvals approvals from min_approver_role or above before it can be applied. ' +
+        'min_bypass_role is the lowest role whose token may still write directly; nobody lets no one skip approval. ' +
+        'Omit any approval setting on update to leave it unchanged. Turning approval on or tightening it needs an Admin ' +
+        'or Owner token. Turning it off, lowering required_approvals or min_approver_role, or widening min_bypass_role ' +
+        'needs an Owner token and a reason. A new environment needs an SDK key before apps can use it (manage_sdk_key).',
       inputSchema: z.object({
         action: z.enum(['create', 'update']).describe('create needs key + name; update needs environment'),
         project: projectParam,
@@ -58,6 +63,25 @@ export function registerEnvironmentTools(server: McpServer, ctx: ToolContext): v
           .boolean()
           .optional()
           .describe('Require explicit confirmation in the dashboard before changes to this environment. Omit on update to leave unchanged'),
+        require_approval: z
+          .boolean()
+          .optional()
+          .describe('Route flag changes in this environment through a change request that needs approval. Omit on update to leave unchanged'),
+        required_approvals: z
+          .number()
+          .int()
+          .min(1)
+          .max(5)
+          .optional()
+          .describe('Approvals a change request needs before it can be applied, 1-5. Omit on update to leave unchanged'),
+        min_approver_role: z
+          .enum(['Owner', 'Admin', 'Member'])
+          .optional()
+          .describe('Lowest role that may approve a change request. Omit on update to leave unchanged'),
+        min_bypass_role: z
+          .enum(['Owner', 'Admin', 'nobody'])
+          .optional()
+          .describe('Lowest role that may write directly without a change request; nobody lets no one skip approval. Omit on update to leave unchanged'),
         reason: reasonParam,
       }),
       outputSchema: oneOfOutputs(
@@ -71,17 +95,35 @@ export function registerEnvironmentTools(server: McpServer, ctx: ToolContext): v
             sortOrder: nullable('integer'),
             requireChangeReason: { type: 'boolean' },
             requireConfirmation: { type: 'boolean' },
+            requireApproval: { type: 'boolean' },
+            requiredApprovals: { type: 'integer' },
+            minApproverRole: { type: 'string' },
+            minBypassRole: { type: 'string' },
+            clearMinBypassRole: { type: 'boolean' },
           },
           ['environment', 'updated'],
         ),
       ),
       annotations: { destructiveHint: true },
     },
-    async ({ action, project, environment, key, name, color, sortOrder, require_change_reason, require_confirmation, reason }) =>
+    async ({
+      action, project, environment, key, name, color, sortOrder,
+      require_change_reason, require_confirmation,
+      require_approval, required_approvals, min_approver_role, min_bypass_role,
+      reason,
+    }) =>
       run(async () => {
+        // Undefined fields drop out of the JSON body, which the API reads as "leave unchanged".
         const critical = {
           requireChangeReason: require_change_reason,
           requireConfirmation: require_confirmation,
+          requireApproval: require_approval,
+          requiredApprovals: required_approvals,
+          minApproverRole: min_approver_role,
+          // The API takes "nobody may bypass" as its own flag, since an omitted role means unchanged.
+          ...(min_bypass_role === 'nobody'
+            ? { clearMinBypassRole: true }
+            : { minBypassRole: min_bypass_role }),
         };
         const base = `/api/v1/orgs/${enc(ctx.org)}/projects/${enc(project)}/environments`;
         if (action === 'create') {

@@ -6,6 +6,13 @@
     "PATCH /api/v1/orgs/{org}/change-freezes/{id}": "PublicChangeFreezeResponse",
     "POST /api/v1/orgs/{org}/change-freezes/{id}/end": "PublicChangeFreezeResponse",
     "POST /api/v1/orgs/{org}/change-freezes/{id}/approvals": "PublicFreezeApprovalResponse",
+    "GET /api/v1/orgs/{org}/projects/{project}/change-requests": "PublicChangeRequestResponsePagedResult",
+    "POST /api/v1/orgs/{org}/projects/{project}/change-requests": "PublicChangeRequestResponse",
+    "GET /api/v1/orgs/{org}/projects/{project}/change-requests/{id}": "PublicChangeRequestResponse",
+    "PATCH /api/v1/orgs/{org}/projects/{project}/change-requests/{id}": "PublicChangeRequestResponse",
+    "POST /api/v1/orgs/{org}/projects/{project}/change-requests/{id}/reviews": "PublicChangeRequestResponse",
+    "POST /api/v1/orgs/{org}/projects/{project}/change-requests/{id}/apply": "PublicChangeRequestResponse",
+    "POST /api/v1/orgs/{org}/projects/{project}/change-requests/{id}/withdraw": "PublicChangeRequestResponse",
     "POST /api/v1/orgs/{org}/projects/{project}/environments": "PublicEnvironmentResponse",
     "GET /api/v1/orgs/{org}/projects/{project}/environments": "PublicEnvironmentResponsePagedResult",
     "GET /api/v1/orgs/{org}/projects/{project}/environments/{env}": "PublicEnvironmentResponse",
@@ -275,6 +282,13 @@
         }
       },
       "description": "A page of results plus an opaque cursor for the next page, or null when this is the last\npage. Wire keys are frozen: `items` (already lowercase under the camelCase policy) and\n`next_cursor` (pinned explicitly — the policy alone would emit `nextCursor`)."
+    },
+    "OrganizationRole": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "One of: Owner, Admin, Member, Viewer."
     },
     "ProjectResponse": {
       "type": [
@@ -582,9 +596,46 @@
               }
             ]
           }
+        },
+        "approval": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PublicApprovalRequired"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
-      "description": "The frozen public-API error contract. `error` codes are stable snake_case strings. Wire keys\nare frozen snake_case too (`error`, `message`, `docs_url`, `fields`,\n`retry_after`) — the global camelCase naming policy would otherwise emit\n`docsUrl`/`retryAfter`, breaking the published spec. !:JsonPropertyName\nalways wins over the policy, so these are pinned explicitly rather than relying on the\nproperty names already being lowercase for the single-word ones.\n`did_you_mean`, `next_actions` and `connection_id` are ADDITIVE optional keys\n(null → omitted via the global `DefaultIgnoreCondition = WhenWritingNull`), so\npre-existing error bodies are byte-for-byte unchanged when they're absent.\n\n`connection_id` is present only on the `sso_required` error: the organization\nrequires single sign-on, and this credential didn't come through its identity provider.\n`connection_id` identifies which SSO connection to sign in with.\n`plan_limit` is present only on the `plan_limit_reached` error: which plan cap the\nrequest would have exceeded, so a client can branch on it without parsing `message`.\n`change_freeze` is present only on the `change_frozen` error (#4645): the change freeze that refused the\nwrite, so a client can show when it ends and whether the caller may break it, without parsing `message`.\n`policy_violations` is present only on the `flag_policy_violation` error (#4641): every rule the flag broke,\nso a client can fix them all in one retry without parsing `message`."
+      "description": "The frozen public-API error contract. `error` codes are stable snake_case strings. Wire keys\nare frozen snake_case too (`error`, `message`, `docs_url`, `fields`,\n`retry_after`) — the global camelCase naming policy would otherwise emit\n`docsUrl`/`retryAfter`, breaking the published spec. !:JsonPropertyName\nalways wins over the policy, so these are pinned explicitly rather than relying on the\nproperty names already being lowercase for the single-word ones.\n`did_you_mean`, `next_actions` and `connection_id` are ADDITIVE optional keys\n(null → omitted via the global `DefaultIgnoreCondition = WhenWritingNull`), so\npre-existing error bodies are byte-for-byte unchanged when they're absent.\n\n`connection_id` is present only on the `sso_required` error: the organization\nrequires single sign-on, and this credential didn't come through its identity provider.\n`connection_id` identifies which SSO connection to sign in with.\n`plan_limit` is present only on the `plan_limit_reached` error: which plan cap the\nrequest would have exceeded, so a client can branch on it without parsing `message`.\n`change_freeze` is present only on the `change_frozen` error (#4645): the change freeze that refused the\nwrite, so a client can show when it ends and whether the caller may break it, without parsing `message`.\n`policy_violations` is present only on the `flag_policy_violation` error (#4641): every rule the flag broke,\nso a client can fix them all in one retry without parsing `message`.\n`approval` is present only on the `approval_required` error: the environments that require approval and\nwhether a change request can carry the refused write (`can_propose`), so a client can tell proposing apart\nfrom needing a role that may skip approval without parsing `message`."
+    },
+    "PublicApprovalRequired": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "environment_keys": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "can_propose": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "description": "The refusal behind an `approval_required` error (#1315): the `environment_keys` that require approval,\nand whether a change request can carry the refused write (`can_propose`). When it can't, only someone whose\nrole may skip approval there can make the change, and `message` names that role."
     },
     "PublicChangeFreeze": {
       "type": [
@@ -819,6 +870,343 @@
         }
       },
       "description": "A page of results plus an opaque cursor for the next page, or null when this is the last\npage. Wire keys are frozen: `items` (already lowercase under the camelCase policy) and\n`next_cursor` (pinned explicitly — the policy alone would emit `nextCursor`)."
+    },
+    "PublicChangeRequestActor": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "email": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "description": "Who did something to a change request. `email` and `name` are null once the account was deleted."
+    },
+    "PublicChangeRequestResponse": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "flagId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "flagKey": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "environmentId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "environmentKey": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "segmentId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "segmentKey": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "changeReason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stale": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "approvals": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "requiredApprovals": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "approved": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "requestedBy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PublicChangeRequestActor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviews": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PublicChangeRequestReview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "baseVersion": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "currentVersion": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "proposalRevision": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "proposedFlag": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PublicEnvironmentSnapshot"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "proposedSegment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PublicSegmentProposal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "currentFlag": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PublicEnvironmentSnapshot"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "currentSegment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PublicSegmentProposal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "createdAt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "updatedAt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "closedAt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "appliedAt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "description": "A change request: a proposed change to a flag's configuration in one environment that requires approval\n(`kind``flag`), or to a segment used where approval is required (`kind``segment`).\n\n`status` is `pending`, `applied`, `declined` or `withdrawn`. `stale`,\n`approvals`, `requiredApprovals` and `approved` are worked out at read time from the current\nsettings and roles: an approver who has since lost the role no longer counts. A segment request reaching several\nprotected environments is approved when each has its own required approvals from reviewers eligible there;\n`approvals` and `requiredApprovals` then describe the environment furthest from its requirement. A flag request is `stale` when\nits configuration moved past `baseVersion`, a segment its rules use had its conditions changed since the\nproposal was written, or the proposal refers to a variation, segment or prerequisite (flag or expected variation)\nthat no longer exists; a segment request when the segment's conditions changed (a rename or description edit\nalone doesn't stale it, and applying keeps whichever of those the proposal didn't change). It then can't be applied until the requester rebases it (a PATCH with a\nnew proposal), which starts a new `proposalRevision` and needs fresh approvals. `currentVersion` is the\ntarget's latest version: for a flag, the newest `version` its versions list reports, 0 when that list is empty.\nA flag request carries `flagKey`, `environmentKey` and `proposedFlag`; a segment request\n`segmentKey` and `proposedSegment`. A key is null when its target no longer exists. The single-request\nread also fills `currentFlag`/`currentSegment`, what the target holds now, the other side of the diff;\na list leaves them null."
+    },
+    "PublicChangeRequestResponsePagedResult": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "items": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PublicChangeRequestResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "next_cursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "_actions": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ActionCapability"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": "Capability hints: which operations the authenticated caller may perform on this resource, each with allowed + optional reason. Computed from the caller's role and the resource's state. Injected at runtime; safe to ignore. Present only on top-level resource responses — nested occurrences (e.g. a rule inside a targeting-config response) do not carry it."
+        }
+      },
+      "description": "A page of results plus an opaque cursor for the next page, or null when this is the last\npage. Wire keys are frozen: `items` (already lowercase under the camelCase policy) and\n`next_cursor` (pinned explicitly — the policy alone would emit `nextCursor`)."
+    },
+    "PublicChangeRequestReview": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PublicChangeRequestActor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "comment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewedAt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "proposalRevision": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "description": "One review. `decision` is `approve` or `decline`. `proposalRevision` is the revision it was given\non: only reviews of the request's current `proposalRevision` count towards its approvals."
     },
     "PublicConditionGroupRequest": {
       "type": [
@@ -1205,6 +1593,77 @@
       },
       "description": "Creates a change freeze. `project` (key or id) makes it a project window; omit it for an\norganization-wide one. Omit `startsAt` to freeze now (then `endsAt` may be omitted for an\nopen-ended freeze); a scheduled freeze needs both. Times are UTC and must carry an offset (`Z`).\nName the environments with `environmentKeys` (a project window accepts keys too, resolved within\nthe project) and/or `environmentIds`, or set `allEnvironments`.\n`scheduledChangePolicy` is `Hold` (the default) or `Fail`."
     },
+    "PublicCreateChangeRequestRequest": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "kind": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "flagKey": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "environmentKey": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "segmentKey": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "flagProposal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PublicFlagProposal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "segmentProposal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PublicSegmentProposal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "baseVersion": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "description": "Opens a change request. `kind` is `flag` or `segment`.\n<list type=\"bullet\"><item>`flag`: `flagKey`, `environmentKey` (an environment that requires approval) and\n`flagProposal`, the whole configuration proposed for it.</item><item>`segment`: `segmentKey` and `segmentProposal`, the name, description and full condition set\nproposed for a segment used where approval is required.</item></list>\nKeys may also be ids. `baseVersion` is the version you wrote the proposal against: for a flag, the newest\n`version` in `GET .../flags/{flag}/environments/{environment}/versions` (0 when that list is empty, as it\nis for an environment where the flag has no configuration yet); for a segment, the segment's `version`. One\nthat isn't the target's latest is refused with 409 `change_request_stale`, whose message names the current\nversion, and nothing is created: read the target again. Send the reason in the `X-Intent-Reason` header; it is required when the environment requires one, and recorded when the request is\napplied. A target that needs no approval is refused with 409 `approval_not_required`: make the change directly."
+    },
     "PublicCreateEnvironmentRequest": {
       "type": [
         "object",
@@ -1252,6 +1711,47 @@
             "null"
           ],
           "description": "Ask dashboard users to type the environment key before a change lands. Dashboard only; not enforced by the API."
+        },
+        "requireApproval": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Changes to flags in this environment go through a change request that needs approval. Business plan and above. Omit on update to leave unchanged. Turning it off needs an Owner and an X-Intent-Reason. Arming or tightening needs Admin or above."
+        },
+        "requiredApprovals": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Approvals a change request needs before it can be applied (1-5). Omit to leave unchanged. Lowering it needs an Owner and an X-Intent-Reason. Arming or tightening needs Admin or above."
+        },
+        "minApproverRole": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OrganizationRole"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minBypassRole": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OrganizationRole"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "clearMinBypassRole": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Set true to let nobody bypass approval (omitting MinBypassRole means unchanged). Cannot be combined with MinBypassRole. Arming or tightening needs Admin or above."
         }
       },
       "description": "Request body for `POST /api/v1/orgs/{org}/projects/{project}/environments`. Named\ndistinctly from the dashboard's own `CreateEnvironmentRequest`\n— both controllers share one Swagger document (see `Program.cs`'s `AddSwaggerGen``DocInclusionPredicate` override), and Swashbuckle's default schemaId is the bare type\nname, so an identical name in either namespace throws a schemaId collision at\n`--export-openapi` time."
@@ -1780,6 +2280,40 @@
             "null"
           ],
           "description": "Ask dashboard users to type the environment key before a change lands. Dashboard only; not enforced by the API."
+        },
+        "requireApproval": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Changes to flags in this environment go through a change request that needs approval. Business plan and above."
+        },
+        "requiredApprovals": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Approvals a change request needs before it can be applied (1-5)."
+        },
+        "minApproverRole": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OrganizationRole"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minBypassRole": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OrganizationRole"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "_actions": {
           "type": [
@@ -2718,6 +3252,83 @@
       },
       "description": "A project's flag policy (#4641): the key convention and required metadata its flags must meet.\n`flagPolicy` on a project is null when it has none. Also the body shape of\n`GET .../projects/{project}/flag-policy`."
     },
+    "PublicFlagProposal": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "isEnabled": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "defaultVariation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "strategy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fallthroughRolloutVariation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fallthroughRolloutPercentage": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "fallthroughBucketBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rules": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PublicProposedRule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "prerequisites": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PublicPrerequisiteDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "description": "A flag's whole proposed configuration in one environment: what the environment serves once the request is applied.\nAnything left out is proposed empty, not kept: send the rules and prerequisites to keep. `isEnabled` is\nrequired. Variations are named by key (or id): `defaultVariation` is required, and\n`fallthroughRolloutVariation` with `fallthroughRolloutPercentage` roll the default rule out to it\n(hashing on `fallthroughBucketBy`, default `user_id`). `strategy` defaults to\n`SingleVariation`. Prerequisites name the other flag by key."
+    },
     "PublicFlagRemovalCandidate": {
       "type": [
         "object",
@@ -3175,6 +3786,18 @@
             "null"
           ]
         },
+        "approvalMode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "changeRequestId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "config": {
           "anyOf": [
             {
@@ -3342,9 +3965,21 @@
             "boolean",
             "null"
           ]
+        },
+        "approvalMode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "changeRequestId": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
-      "description": "One entry in a flag environment's version history. `source` is lowercase: `dashboard`, `api`,\n`mcp`, `schedule` and so on. `userName`/`userEmail` are as captured with the version;\n`systemActor` names a non-user author instead. `restoredFromVersion` is set on a restore."
+      "description": "One entry in a flag environment's version history. `source` is lowercase: `dashboard`, `api`,\n`mcp`, `schedule` and so on. `userName`/`userEmail` are as captured with the version;\n`systemActor` names a non-user author instead. `restoredFromVersion` is set on a restore.\n`approvalMode` says how a version in an environment that requires approval got past it: `bypassed`,\n`change_request` (`changeRequestId` names the request) or `pass_through`; null otherwise."
     },
     "PublicFlagVersionSummaryPagedResult": {
       "type": [
@@ -3602,6 +4237,61 @@
       },
       "description": "A single prerequisite entry on a flag's per-environment config. Maps 1:1 onto\nPrerequisiteDto (read side) and PrerequisiteInput (write side)."
     },
+    "PublicProposedRule": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "variation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "segment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rolloutPercentage": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "bucketBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "conditionGroups": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PublicConditionGroupRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "description": "One targeting rule of a proposed flag configuration, in evaluation order. `variation` and `segment` name\nthe flag's variation and the project's segment by key (or id). Condition operators are those of the targeting\nendpoints. `bucketBy` is the attribute a rollout hashes on (default `user_id`)."
+    },
     "PublicPutTargetingRequest": {
       "type": [
         "object",
@@ -3770,6 +4460,80 @@
         }
       },
       "description": "Response of `POST .../versions/{number}/restore`, for a dry run and an apply alike. `before` is the\nconfiguration as it is (as it was, on an apply) and `after` as the restore leaves it. `targetETag` is the\nconfiguration's before a dry run and after an apply, so a dry run's is what the apply sends back as\n`expectedETag`. `newVersion` is the version the apply wrote, null on a dry run and when nothing changed."
+    },
+    "PublicReviewChangeRequestRequest": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "decision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "proposalRevision": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "comment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "description": "Approves or declines the request's current revision. `decision` is `approve` or `decline`; a decline\ncloses the request. `proposalRevision` is the revision you reviewed (the request's `proposalRevision` when\nyou loaded it): if the requester has revised since, the review is refused with 409 `change_request_stale`, so\nreload and review the current one. The requester can't review their own request."
+    },
+    "PublicReviseChangeRequestRequest": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "flagProposal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PublicFlagProposal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "segmentProposal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PublicSegmentProposal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "baseVersion": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "description": "The requester edits a pending change request. A new proposal (the one matching the request's kind) rebases it onto\nthe target's current version, which is how a stale request becomes applicable again. A proposal needs\n`baseVersion`, read as at create (the request's `currentVersion` is the same number); one that isn't the\ntarget's latest is refused with 409 `change_request_stale`. Without a proposal it is ignored. Any edit starts a new\n`proposalRevision`, so earlier approvals stop counting. A field left out is unchanged."
     },
     "PublicRolloutCheck": {
       "type": [
@@ -4219,6 +4983,43 @@
       },
       "description": "A single targeting condition on a segment, used both as input (create/update) and output\n(Conditions). Operator is a bare string on\nboth sides of the wire — on write it's parsed to\nOperatorType by `SegmentsController` (an unknown\nvalue fails closed with a 400, never silently dropped or defaulted); on read it's mapped\nstraight through from Operator, which is already a string."
     },
+    "PublicSegmentProposal": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "conditions": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PublicSegmentConditionDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "description": "A segment as a change request proposes it, or as it is now: name, description and the full set of conditions the\napply replaces the segment's with."
+    },
     "PublicSegmentResponse": {
       "type": [
         "object",
@@ -4277,6 +5078,12 @@
             "null"
           ]
         },
+        "version": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "_actions": {
           "type": [
             "object",
@@ -4295,7 +5102,7 @@
           "description": "Capability hints: which operations the authenticated caller may perform on this resource, each with allowed + optional reason. Computed from the caller's role and the resource's state. Injected at runtime; safe to ignore. Present only on top-level resource responses — nested occurrences (e.g. a rule inside a targeting-config response) do not carry it."
         }
       },
-      "description": "Public representation of a user segment, returned by `GET .../segments`,\n`GET .../segments/{segment}`, and the body of a successful create."
+      "description": "Public representation of a user segment, returned by `GET .../segments`,\n`GET .../segments/{segment}`, and the body of a successful create. `version` moves on every edit of the\nname, description or conditions: it is the `baseVersion` a segment change request is written against."
     },
     "PublicSegmentResponsePagedResult": {
       "type": [
@@ -4894,6 +5701,47 @@
             "null"
           ],
           "description": "Ask dashboard users to type the environment key before a change lands. Dashboard only; not enforced by the API. Omit on update to leave unchanged. Turning it off needs Admin or Owner and an X-Intent-Reason."
+        },
+        "requireApproval": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Changes to flags in this environment go through a change request that needs approval. Business plan and above. Omit on update to leave unchanged. Turning it off needs an Owner and an X-Intent-Reason. Arming or tightening needs Admin or above."
+        },
+        "requiredApprovals": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Approvals a change request needs before it can be applied (1-5). Omit to leave unchanged. Lowering it needs an Owner and an X-Intent-Reason. Arming or tightening needs Admin or above."
+        },
+        "minApproverRole": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OrganizationRole"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minBypassRole": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OrganizationRole"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "clearMinBypassRole": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Set true to let nobody bypass approval (omitting MinBypassRole means unchanged). Cannot be combined with MinBypassRole. Arming or tightening needs Admin or above."
         }
       },
       "description": "Request body for `PUT /api/v1/orgs/{org}/projects/{project}/environments/{env}`. See\nPublicCreateEnvironmentRequest for why this is named distinctly from the\ndashboard's `UpdateEnvironmentRequest`."

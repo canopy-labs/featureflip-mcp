@@ -12,12 +12,16 @@ export interface ErrorEnvelope {
   policy_violations?: { rule: string; field: string; message: string }[];
   /** On a 423 change_frozen: the window that blocked the write. */
   change_freeze?: { id: string; name: string; environment_key: string; ends_at: string | null; can_override: boolean };
+  /** On a 409 approval_required: the environments that require approval, and whether a change request can carry the write. */
+  approval?: { environment_keys: string[]; can_propose: boolean };
 }
 
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly envelope: ErrorEnvelope,
+    /** Whether the request was made with a service token (ffs_), which acts for no one (#6611). */
+    readonly serviceToken = false,
   ) {
     super(envelope.message);
     this.name = 'ApiError';
@@ -145,7 +149,7 @@ export class FeatureflipApi {
       } catch {
         envelope = { error: `http_${response.status}`, message: `HTTP ${response.status} from ${url.pathname}` };
       }
-      throw new ApiError(response.status, envelope);
+      throw new ApiError(response.status, envelope, this.opts.token.startsWith('ffs_'));
     }
 
     return { data: (await response.json()) as T, etag };

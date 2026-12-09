@@ -51,6 +51,10 @@ CRUD: `list_projects`, `list_environments`, `list_flags`, `get_flag`, `create_fl
 `list_flag_triggers`, `manage_flag_trigger`, `list_rollout_ramps`, `manage_rollout_ramp`,
 `list_change_freezes`, `manage_change_freeze`, `list_flag_versions`, `restore_flag_version`
 
+Change requests, for environments that require approval (writes need a personal `ffp_` token): `propose_flag_change`,
+`propose_segment_change`, `list_change_requests`, `get_change_request`, `review_change_request`,
+`apply_change_request`, `withdraw_change_request`
+
 Webhooks (Admin token required): `list_webhooks`, `list_webhook_deliveries`, `manage_webhook`, `deliver_webhook`
 
 Workflows: `flag_status` (cross-environment view), `flag_evaluations` (what a flag served in one environment: evaluation counts by variation and rule), `compare_environments` (which flags differ between two environments),

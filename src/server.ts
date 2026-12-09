@@ -9,6 +9,8 @@ import { registerFlagTools } from './tools/flags.js';
 import { registerFlagEnvironmentTools } from './tools/flag-environments.js';
 import { registerFlagTriggerTools } from './tools/flag-triggers.js';
 import { registerChangeFreezeTools } from './tools/change-freezes.js';
+import { registerChangeRequestTools } from './tools/change-requests.js';
+import { registerProposeTools } from './tools/propose.js';
 import { registerRolloutRampTools } from './tools/rollout-ramps.js';
 import { registerEnvironmentComparisonTools } from './tools/environment-comparison.js';
 import { registerFlagVersionTools } from './tools/flag-versions.js';
@@ -29,6 +31,8 @@ export function createServer(ctx: ToolContext): McpServer {
   registerFlagTriggerTools(server, ctx);
   registerRolloutRampTools(server, ctx);
   registerChangeFreezeTools(server, ctx);
+  registerChangeRequestTools(server, ctx);
+  registerProposeTools(server, ctx);
   registerEnvironmentComparisonTools(server, ctx);
   registerFlagVersionTools(server, ctx);
   registerTargetingTools(server, ctx);
