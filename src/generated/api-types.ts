@@ -12883,7 +12883,10 @@ export interface components {
          *     A flag request carries `flagKey`, `environmentKey` and `proposedFlag`; a segment request
          *     `segmentKey` and `proposedSegment`. A key is null when its target no longer exists. The single-request
          *     read also fills `currentFlag`/`currentSegment`, what the target holds now, the other side of the diff;
-         *     a list leaves them null.
+         *     a list leaves them null. Once the request is closed, compare the proposal with `flagAtClose`/`segmentAtClose`
+         *     instead: what the target held when it closed (for an applied request, the state the apply replaced, so the diff still
+         *     shows what it changed). They are null while pending, for a request the system closed, and for one closed before they
+         *     were recorded; the single-request read alone fills them.
          */
         PublicChangeRequestResponse: {
             /** Format: uuid */
@@ -12920,6 +12923,8 @@ export interface components {
             proposedSegment?: components["schemas"]["PublicSegmentProposal"];
             currentFlag?: components["schemas"]["PublicEnvironmentSnapshot"];
             currentSegment?: components["schemas"]["PublicSegmentProposal"];
+            flagAtClose?: components["schemas"]["PublicEnvironmentSnapshot"];
+            segmentAtClose?: components["schemas"]["PublicSegmentProposal"];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */

@@ -79,7 +79,9 @@ export function registerChangeRequestTools(server: McpServer, ctx: ToolContext):
         'Read one change request: the proposal (proposedFlag or proposedSegment) beside what the target holds now ' +
         '(currentFlag or currentSegment), approvals against requiredApprovals, stale (the target changed since the ' +
         'proposal was written, so it cannot be applied until the requester rebases it), reviews, and ' +
-        'proposalRevision, which review_change_request needs.',
+        'proposalRevision, which review_change_request needs. A closed request also carries flagAtClose or ' +
+        'segmentAtClose, what the target held when it closed (for an applied one, what the apply replaced): compare ' +
+        'the proposal with that to see what it changed.',
       inputSchema: z.object({ project: projectParam, change_request: changeRequestParam }),
       outputSchema: apiOutput(`${ROUTE}/{id}`),
       annotations: { readOnlyHint: true },

@@ -1084,6 +1084,26 @@
             }
           ]
         },
+        "flagAtClose": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PublicEnvironmentSnapshot"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "segmentAtClose": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PublicSegmentProposal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "createdAt": {
           "type": [
             "string",
@@ -1109,7 +1129,7 @@
           ]
         }
       },
-      "description": "A change request: a proposed change to a flag's configuration in one environment that requires approval\n(`kind``flag`), or to a segment used where approval is required (`kind``segment`).\n\n`status` is `pending`, `applied`, `declined` or `withdrawn`. `stale`,\n`approvals`, `requiredApprovals` and `approved` are worked out at read time from the current\nsettings and roles: an approver who has since lost the role no longer counts. A segment request reaching several\nprotected environments is approved when each has its own required approvals from reviewers eligible there;\n`approvals` and `requiredApprovals` then describe the environment furthest from its requirement. A flag request is `stale` when\nits configuration moved past `baseVersion`, a segment its rules use had its conditions changed since the\nproposal was written, or the proposal refers to a variation, segment or prerequisite (flag or expected variation)\nthat no longer exists; a segment request when the segment's conditions changed (a rename or description edit\nalone doesn't stale it, and applying keeps whichever of those the proposal didn't change). It then can't be applied until the requester rebases it (a PATCH with a\nnew proposal), which starts a new `proposalRevision` and needs fresh approvals. `currentVersion` is the\ntarget's latest version: for a flag, the newest `version` its versions list reports, 0 when that list is empty.\nA flag request carries `flagKey`, `environmentKey` and `proposedFlag`; a segment request\n`segmentKey` and `proposedSegment`. A key is null when its target no longer exists. The single-request\nread also fills `currentFlag`/`currentSegment`, what the target holds now, the other side of the diff;\na list leaves them null."
+      "description": "A change request: a proposed change to a flag's configuration in one environment that requires approval\n(`kind``flag`), or to a segment used where approval is required (`kind``segment`).\n\n`status` is `pending`, `applied`, `declined` or `withdrawn`. `stale`,\n`approvals`, `requiredApprovals` and `approved` are worked out at read time from the current\nsettings and roles: an approver who has since lost the role no longer counts. A segment request reaching several\nprotected environments is approved when each has its own required approvals from reviewers eligible there;\n`approvals` and `requiredApprovals` then describe the environment furthest from its requirement. A flag request is `stale` when\nits configuration moved past `baseVersion`, a segment its rules use had its conditions changed since the\nproposal was written, or the proposal refers to a variation, segment or prerequisite (flag or expected variation)\nthat no longer exists; a segment request when the segment's conditions changed (a rename or description edit\nalone doesn't stale it, and applying keeps whichever of those the proposal didn't change). It then can't be applied until the requester rebases it (a PATCH with a\nnew proposal), which starts a new `proposalRevision` and needs fresh approvals. `currentVersion` is the\ntarget's latest version: for a flag, the newest `version` its versions list reports, 0 when that list is empty.\nA flag request carries `flagKey`, `environmentKey` and `proposedFlag`; a segment request\n`segmentKey` and `proposedSegment`. A key is null when its target no longer exists. The single-request\nread also fills `currentFlag`/`currentSegment`, what the target holds now, the other side of the diff;\na list leaves them null. Once the request is closed, compare the proposal with `flagAtClose`/`segmentAtClose`\ninstead: what the target held when it closed (for an applied request, the state the apply replaced, so the diff still\nshows what it changed). They are null while pending, for a request the system closed, and for one closed before they\nwere recorded; the single-request read alone fills them."
     },
     "PublicChangeRequestResponsePagedResult": {
       "type": [

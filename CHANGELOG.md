@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.1 — 2026-12-14
+
+### Fixed
+
+- `get_change_request` on a closed request now returns `flagAtClose` or `segmentAtClose`, the state the target held when the request closed. For an applied request that's the state the apply replaced. Before this, the only thing to compare a closed proposal with was `currentFlag` or `currentSegment`, the live state. An applied request then matched its own proposal, and a declined or withdrawn one picked up changes made after it closed. The tool's description now says to compare a closed proposal with the new field. Requests closed before this change and requests the system withdrew don't carry it. (#6754)
+
 ## 0.14.0 — 2026-12-09
 
 ### Added
