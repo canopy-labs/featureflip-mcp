@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.2 — 2026-12-15
+
+### Changed
+
+- The server is the same as 0.14.1. This release only republishes to the MCP Registry, which 0.14.1 never reached, so the registry listing catches up with npm.
+
 ## 0.14.1 — 2026-12-14
 
 ### Fixed
